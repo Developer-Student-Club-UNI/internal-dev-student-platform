@@ -10,11 +10,12 @@ export function getSecurityHeaders(options = {}) {
 
   const cspDirectives = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    `connect-src 'self' ${allowedConnectOrigins}`.trim(),
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+    "img-src 'self' data: blob: https://*.r2.dev https://*.googleusercontent.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "frame-src 'self' https://accounts.google.com",
+    `connect-src 'self' https://gersonzz.xyz https://accounts.google.com ${allowedConnectOrigins}`.trim(),
     "frame-ancestors 'none'",
     "form-action 'self'",
     "base-uri 'self'",
@@ -50,7 +51,7 @@ export function getSecurityHeaders(options = {}) {
     },
     {
       key: 'Cross-Origin-Opener-Policy',
-      value: 'same-origin',
+      value: 'same-origin-allow-popups',
     },
     {
       key: 'Cross-Origin-Resource-Policy',

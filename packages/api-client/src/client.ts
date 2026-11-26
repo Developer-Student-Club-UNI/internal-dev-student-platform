@@ -4,7 +4,11 @@ import type {
   ApiErrorDetails,
   ApiPaged,
   ApiSuccess,
+  LoginResponse,
+  MeResponse,
   RefreshResponse,
+  SessionTokens,
+  VerifyEmailResponse,
 } from './dto';
 
 /**
@@ -21,7 +25,7 @@ import type {
 const DEFAULT_BASE_URL =
   typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_URL
     ? process.env.NEXT_PUBLIC_API_URL
-    : '/api/v1';
+    : 'https://gersonzz.xyz/dsc-web-backend/api/v1';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -58,6 +62,7 @@ export class ApiError extends Error {
 
 let accessToken: string | null = null;
 let csrfToken: string | null = null;
+let refreshToken: string | null = null;
 
 export function getAccessToken(): string | null {
   return accessToken;
@@ -73,6 +78,28 @@ export function getCsrfToken(): string | null {
 
 export function setCsrfToken(token: string | null): void {
   csrfToken = token;
+}
+
+export function getRefreshToken(): string | null {
+  return refreshToken;
+}
+
+export function setRefreshToken(token: string | null): void {
+  refreshToken = token;
+}
+
+export function storeSessionTokens(tokens: SessionTokens): void {
+  accessToken = tokens.accessToken;
+  csrfToken = tokens.csrfToken;
+  if (tokens.refreshToken !== undefined) {
+    refreshToken = tokens.refreshToken;
+  }
+}
+
+export function clearSessionTokens(): void {
+  accessToken = null;
+  csrfToken = null;
+  refreshToken = null;
 }
 
 export interface AdminImageFiles {
@@ -153,15 +180,14 @@ async function requestRefresh(baseUrl: string): Promise<boolean> {
         method: 'POST',
         auth: false,
         csrf: true,
+        body: refreshToken ? { refreshToken } : undefined,
         baseUrl,
       }
     );
-    accessToken = data.data.accessToken;
-    csrfToken = data.data.csrfToken;
+    storeSessionTokens(data.data);
     return true;
   } catch {
-    accessToken = null;
-    csrfToken = null;
+    clearSessionTokens();
     return false;
   }
 }
@@ -267,4 +293,72 @@ export async function apiRequestWithMeta<T>(
   options: RequestOptions = {}
 ): Promise<T> {
   return rawRequest<T>(endpointPath, options);
+}
+
+/**
+ * Autenticación e inicio/registro unificado con Google Identity Services (`POST /api/v1/auth/google`).
+ * Fiel a `dsc-web-frontend/src/services/auth.service.ts` + `dsc-web-backend`.
+ */
+export async function loginWithGoogle(
+  idToken: string,
+  baseUrl = DEFAULT_BASE_URL
+): Promise<LoginResponse> {
+  const data = await apiRequest<LoginResponse>('/auth/google', {
+    method: 'POST',
+    body: { idToken },
+    auth: false,
+    baseUrl,
+  });
+  storeSessionTokens(data);
+  return data;
+}
+
+/**
+ * Cierra la sesión activa enviando `refreshToken` en el cuerpo para revocar la familia
+ * en despliegues cross-origin además de limpiar las cookies same-origin.
+ */
+export async function logoutSession(
+  baseUrl = DEFAULT_BASE_URL
+): Promise<void> {
+  const currentRefresh = getRefreshToken();
+  try {
+    await apiRequest<void>('/auth/logout', {
+      method: 'POST',
+      body: currentRefresh ? { refreshToken: currentRefresh } : undefined,
+      baseUrl,
+    });
+  } finally {
+    clearSessionTokens();
+  }
+}
+
+export async function fetchCurrentUser(
+  signal?: AbortSignal,
+  baseUrl = DEFAULT_BASE_URL
+): Promise<MeResponse> {
+  return apiRequest<MeResponse>('/auth/me', {
+    signal,
+    baseUrl,
+  });
+}
+
+export async function verifyEmailToken(
+  token: string,
+  baseUrl = DEFAULT_BASE_URL
+): Promise<VerifyEmailResponse> {
+  return apiRequest<VerifyEmailResponse>('/auth/verify-email', {
+    method: 'POST',
+    body: { token },
+    auth: false,
+    baseUrl,
+  });
+}
+
+export async function resendVerificationEmail(
+  baseUrl = DEFAULT_BASE_URL
+): Promise<void> {
+  await apiRequest<void>('/auth/resend-verification', {
+    method: 'POST',
+    baseUrl,
+  });
 }

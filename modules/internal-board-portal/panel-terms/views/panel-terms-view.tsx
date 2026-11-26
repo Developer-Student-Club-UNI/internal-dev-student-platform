@@ -199,7 +199,7 @@ export function PanelTermsView() {
     <div className="space-y-6">
       <PageHeader
         title="Ciclos"
-        description="Los periodos académicos a los que se adscribe cada cargo. Solo uno está vigente a la vez (Capacidad: term:write)."
+        description="Los periodos académicos a los que se adscribe cada cargo. Solo uno está vigente a la vez."
         badge={`${terms.length} ciclos`}
         icon="Clock"
       />
@@ -231,7 +231,7 @@ export function PanelTermsView() {
             {formError && (
               <Alert
                 variant="danger"
-                title="Bloqueado por @repo/security"
+                title="Error de validación"
                 description={formError}
               />
             )}
@@ -240,7 +240,6 @@ export function PanelTermsView() {
               <Input
                 label="Nombre"
                 placeholder="2027-I"
-                helperText="Formato: YYYY-I o YYYY-II"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -263,7 +262,6 @@ export function PanelTermsView() {
                 label="¿Es el ciclo vigente?"
                 value={isCurrent}
                 onChange={(e) => setIsCurrent(e.target.value)}
-                helperText="Al marcarlo desmarca el anterior."
                 options={[
                   { value: 'false', label: 'No vigente' },
                   { value: 'true', label: 'Sí, ciclo vigente único' },

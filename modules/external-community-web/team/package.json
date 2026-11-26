@@ -10,6 +10,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@repo/api-client": "workspace:*",
     "@repo/auth": "workspace:*",
     "@repo/module-sdk": "workspace:*",
     "@repo/security": "workspace:*",

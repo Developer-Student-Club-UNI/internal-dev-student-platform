@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { validateSafeInput } from '@repo/security';
+import { sanitizeText, validateSafeInput } from '@repo/security';
 import {
   Alert,
   Badge,
@@ -12,6 +12,7 @@ import {
   ModalDialog,
   PageHeader,
   Select,
+  StatCard,
   type DataTableColumn,
 } from '@repo/ui';
 
@@ -29,80 +30,113 @@ interface AdminPersonRow {
   linkEmail: string | null;
   hasAccount: boolean;
   roleLabel: string | null;
+  specialization: string;
   level: MembershipLevel | null;
   unitName: string | null;
   term: string | null;
   status: 'active' | 'past' | 'none';
+  verifiedContributions: number;
+  extracurricularHours: number;
 }
 
 const LEVEL_LABELS: Record<MembershipLevel, string> = {
-  BOARD: 'Junta Directiva',
-  DIRECTOR: 'Dirección',
+  BOARD: 'Core Team / Junta Directiva',
+  DIRECTOR: 'Dirección de Área',
   SQUAD_LEAD: 'Squad Lead',
-  LEADER: 'Liderazgo',
+  LEADER: 'Project Manager / Líder',
   VOLUNTEER: 'Voluntariado',
 };
 
 const INITIAL_PEOPLE: AdminPersonRow[] = [
   {
-    slug: 'luis-gonzales',
-    firstName: 'Luis',
-    lastName: 'Gonzales',
-    linkEmail: 'luis.lead@dscuni.community',
+    slug: 'johanna-presidencia',
+    firstName: 'Johanna',
+    lastName: 'Mendoza',
+    linkEmail: 'johanna.core@dscuni.community',
     hasAccount: true,
-    roleLabel: 'Lead',
+    roleLabel: 'Presidenta DSC UNI',
+    specialization: 'Gobernanza & Padrinazgo Core',
     level: 'BOARD',
-    unitName: null,
-    term: '2026-I',
+    unitName: 'CORE TEAM',
+    term: '2026-II',
     status: 'active',
+    verifiedContributions: 12,
+    extracurricularHours: 96,
   },
   {
-    slug: 'daniela-chanta',
-    firstName: 'Daniela',
-    lastName: 'Chanta',
-    linkEmail: 'daniela.colead@dscuni.community',
+    slug: 'eduardo-tesoreria-cap',
+    firstName: 'Eduardo',
+    lastName: 'Roberto',
+    linkEmail: 'eduardo.cap@dscuni.community',
     hasAccount: true,
-    roleLabel: 'Co - Lead',
-    level: 'BOARD',
-    unitName: null,
-    term: '2026-I',
-    status: 'active',
-  },
-  {
-    slug: 'cristina-ruiz',
-    firstName: 'Cristina',
-    lastName: 'Ruiz',
-    linkEmail: 'cristina.capacitaciones@dscuni.community',
-    hasAccount: true,
-    roleLabel: 'Capacitaciones',
+    roleLabel: 'Tesorero Core & Director CAP',
+    specialization: 'Data & AI · Empleabilidad',
     level: 'DIRECTOR',
-    unitName: 'Capacitaciones',
-    term: '2026-I',
+    unitName: 'Capacitación y Empleabilidad',
+    term: '2026-II',
     status: 'active',
+    verifiedContributions: 10,
+    extracurricularHours: 84,
   },
   {
     slug: 'gerson-zuniga',
     firstName: 'Gerson',
     lastName: 'Zuñiga',
-    linkEmail: 'gerson.tech@dscuni.community',
+    linkEmail: 'gerson.proy@dscuni.community',
     hasAccount: true,
-    roleLabel: 'Tech Team Lead Dev',
-    level: 'LEADER',
-    unitName: 'Tecnología',
-    term: '2026-I',
+    roleLabel: 'Director de Proyectos Estudiantiles',
+    specialization: 'Arquitectura de Software',
+    level: 'DIRECTOR',
+    unitName: 'Proyectos Estudiantiles',
+    term: '2026-II',
     status: 'active',
+    verifiedContributions: 9,
+    extracurricularHours: 72,
   },
   {
-    slug: 'eduardo-roberto',
-    firstName: 'Eduardo',
-    lastName: 'Roberto',
-    linkEmail: 'eduardo.google@dscuni.community',
-    hasAccount: false,
-    roleLabel: 'Google',
-    level: 'SQUAD_LEAD',
-    unitName: 'Google Cloud',
-    term: '2026-I',
+    slug: 'jeanpier-mendoza',
+    firstName: 'Jeanpier',
+    lastName: 'Mendoza',
+    linkEmail: 'jeanpier.pm@uni.edu.pe',
+    hasAccount: true,
+    roleLabel: 'Voluntario Activo',
+    specialization: 'Project Manager (PM)',
+    level: 'LEADER',
+    unitName: 'Proyectos Estudiantiles',
+    term: '2026-II',
     status: 'active',
+    verifiedContributions: 4,
+    extracurricularHours: 34,
+  },
+  {
+    slug: 'lucia-paredes',
+    firstName: 'Lucía',
+    lastName: 'Paredes',
+    linkEmail: 'lucia.mkt@uni.edu.pe',
+    hasAccount: true,
+    roleLabel: 'Voluntaria de Marketing',
+    specialization: 'Brander (Diseño Canva)',
+    level: 'VOLUNTEER',
+    unitName: 'Marketing y Diseño',
+    term: '2026-II',
+    status: 'active',
+    verifiedContributions: 4,
+    extracurricularHours: 30,
+  },
+  {
+    slug: 'kevin-castro',
+    firstName: 'Kevin',
+    lastName: 'Castro',
+    linkEmail: 'kevin.aws@uni.edu.pe',
+    hasAccount: false,
+    roleLabel: 'Voluntario Cloud',
+    specialization: 'AWS Cloud Practitioner',
+    level: 'VOLUNTEER',
+    unitName: 'Squad AWS',
+    term: '2026-II',
+    status: 'active',
+    verifiedContributions: 2,
+    extracurricularHours: 16,
   },
   {
     slug: 'alejandra-caceres',
@@ -111,10 +145,13 @@ const INITIAL_PEOPLE: AdminPersonRow[] = [
     linkEmail: null,
     hasAccount: false,
     roleLabel: 'Voluntaria de Marketing',
+    specialization: 'CManager (Redes)',
     level: 'VOLUNTEER',
-    unitName: 'Marketing',
+    unitName: 'Marketing y Diseño',
     term: '2025-II',
     status: 'past',
+    verifiedContributions: 5,
+    extracurricularHours: 40,
   },
 ];
 
@@ -123,15 +160,23 @@ export function MembersDirectoryView() {
   const [statusFilter, setStatusFilter] = React.useState<
     'active' | 'past' | 'all'
   >('active');
+  const [certFilter, setCertFilter] = React.useState<'ALL' | 'ELIGIBLE' | 'IN_PROGRESS'>('ALL');
   const [query, setQuery] = React.useState('');
   const [modalOpen, setModalOpen] = React.useState(false);
+  const [selectedCertPerson, setSelectedCertPerson] =
+    React.useState<AdminPersonRow | null>(null);
 
   const [firstName, setFirstName] = React.useState('');
   const [lastName, setLastName] = React.useState('');
   const [linkEmail, setLinkEmail] = React.useState('');
   const [roleLabel, setRoleLabel] = React.useState('');
+  const [specialization, setSpecialization] = React.useState(
+    'Desarrollo de Software'
+  );
   const [level, setLevel] = React.useState<MembershipLevel>('VOLUNTEER');
-  const [unitName, setUnitName] = React.useState('Tecnología');
+  const [unitName, setUnitName] = React.useState('Proyectos Estudiantiles');
+  const [verifiedContributions, setVerifiedContributions] = React.useState('3');
+  const [extracurricularHours, setExtracurricularHours] = React.useState('24');
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const queryCheck = React.useMemo(
@@ -145,20 +190,41 @@ export function MembersDirectoryView() {
 
     return people.filter((p) => {
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (certFilter === 'ELIGIBLE' && p.verifiedContributions < 3) return false;
+      if (certFilter === 'IN_PROGRESS' && p.verifiedContributions >= 3) {
+        return false;
+      }
       if (q) {
         const fullName = `${p.firstName} ${p.lastName}`.toLowerCase();
         const email = (p.linkEmail ?? '').toLowerCase();
-        if (!fullName.includes(q) && !email.includes(q)) return false;
+        const spec = p.specialization.toLowerCase();
+        if (!fullName.includes(q) && !email.includes(q) && !spec.includes(q)) {
+          return false;
+        }
       }
       return true;
     });
-  }, [people, statusFilter, queryCheck]);
+  }, [people, statusFilter, certFilter, queryCheck]);
+
+  const totalEligibleForCert = people.filter(
+    (p) => p.verifiedContributions >= 3
+  ).length;
+  const totalExtracurricularHours = people.reduce(
+    (acc, p) => acc + p.extracurricularHours,
+    0
+  );
 
   const handleCreatePerson = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    for (const val of [firstName, lastName, linkEmail, roleLabel]) {
+    for (const val of [
+      firstName,
+      lastName,
+      linkEmail,
+      roleLabel,
+      specialization,
+    ]) {
       const check = validateSafeInput(val);
       if (!check.safe) {
         setFormError(`[${check.threatType}] ${check.reason}`);
@@ -166,22 +232,28 @@ export function MembersDirectoryView() {
       }
     }
 
-    const slug = `${firstName}-${lastName}`
+    const cleanFirst = sanitizeText(firstName, 60);
+    const cleanLast = sanitizeText(lastName, 60);
+    const slug = `${cleanFirst}-${cleanLast}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-');
 
     setPeople((prev) => [
       {
         slug,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        linkEmail: linkEmail.trim() || null,
+        firstName: cleanFirst,
+        lastName: cleanLast,
+        linkEmail: sanitizeText(linkEmail, 120) || null,
         hasAccount: false,
-        roleLabel: roleLabel.trim() || null,
+        roleLabel: sanitizeText(roleLabel, 80) || 'Voluntario Activo',
+        specialization:
+          sanitizeText(specialization, 80) || 'Desarrollo de Software',
         level,
-        unitName: level === 'BOARD' ? null : unitName,
-        term: '2026-I',
+        unitName: level === 'BOARD' ? 'CORE TEAM' : unitName,
+        term: '2026-II',
         status: 'active',
+        verifiedContributions: Math.max(0, Number(verifiedContributions) || 0),
+        extracurricularHours: Math.max(0, Number(extracurricularHours) || 0),
       },
       ...prev,
     ]);
@@ -195,9 +267,9 @@ export function MembersDirectoryView() {
   const columns: DataTableColumn<AdminPersonRow>[] = [
     {
       key: 'person',
-      header: 'Persona',
+      header: 'Persona & Línea',
       render: (row) => (
-        <div>
+        <div className="space-y-0.5">
           <p className="font-bold text-primary">
             {row.firstName} {row.lastName}
           </p>
@@ -205,20 +277,21 @@ export function MembersDirectoryView() {
             {row.linkEmail ?? 'Sin correo para vincular'}
             {row.hasAccount && ' · con cuenta'}
           </p>
+          <Badge variant="outline">{row.specialization}</Badge>
         </div>
       ),
     },
     {
       key: 'role',
-      header: 'Cargo',
+      header: 'Cargo & Unidad',
       render: (row) =>
         row.level ? (
-          <div>
+          <div className="space-y-0.5">
             <span className="block font-medium text-foreground">
               {row.roleLabel ?? 'Sin etiqueta'}
             </span>
             <span className="text-xs text-muted-foreground">
-              {LEVEL_LABELS[row.level]}
+              {LEVEL_LABELS[row.level]} · {row.unitName ?? 'CORE'} ({row.term})
             </span>
           </div>
         ) : (
@@ -226,22 +299,43 @@ export function MembersDirectoryView() {
         ),
     },
     {
-      key: 'unit',
-      header: 'Unidad',
+      key: 'playbookMetrics',
+      header: 'Aportes & Horas (Playbook)',
       render: (row) => (
-        <span>
-          {row.unitName ?? <span className="text-muted-foreground">—</span>}
-        </span>
+        <div className="space-y-1 text-xs">
+          <p className="font-semibold text-foreground">
+            {row.verifiedContributions} aportes · {row.extracurricularHours} h
+          </p>
+          <span className="text-muted-foreground">
+            Meta activa: &gt;= 3 ap. / 4 sem.
+          </span>
+        </div>
       ),
     },
     {
-      key: 'term',
-      header: 'Ciclo',
-      render: (row) => (
-        <span>
-          {row.term ?? <span className="text-muted-foreground">—</span>}
-        </span>
-      ),
+      key: 'certificate',
+      header: 'Certificado DSC UNI',
+      render: (row) => {
+        const eligible = row.verifiedContributions >= 3;
+        return (
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={eligible ? 'success' : 'warning'}>
+              {eligible
+                ? 'Habilitado Cert. DSC UNI'
+                : `En progreso (${row.verifiedContributions}/3 ap.)`}
+            </Badge>
+            {eligible && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setSelectedCertPerson(row)}
+              >
+                Ver constancia
+              </Button>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'status',
@@ -269,9 +363,7 @@ export function MembersDirectoryView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Equipo"
-        description="El equipo de este ciclo. En «Todos» está el directorio histórico completo del club (Capacidad: person:write)."
-        badge={`${filtered.length} personas`}
+        title="Directorio de Miembros"
         icon="Users"
         actions={
           <Button variant="primary" onClick={() => setModalOpen(true)}>
@@ -281,20 +373,40 @@ export function MembersDirectoryView() {
         }
       />
 
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Integrantes en Vista"
+          value={filtered.length}
+          trend={`${people.length} en padrón`}
+          trendStatus="info"
+          icon="Users"
+        />
+        <StatCard
+          label="Habilitados Cert."
+          value={`${totalEligibleForCert}/${people.length}`}
+          trend=">= 3 aportes (4 sem.)"
+          trendStatus="success"
+          icon="Award"
+        />
+        <StatCard
+          label="Horas Acreditadas"
+          value={`${totalExtracurricularHours} h`}
+          trend="Acumuladas en ciclo"
+          trendStatus="info"
+          icon="Clock"
+        />
+      </div>
+
       {!queryCheck.safe && (
         <Alert
           variant="danger"
-          title={`Filtro bloqueado por @repo/security [${queryCheck.threatType}]`}
+          title="Búsqueda no permitida"
           description={queryCheck.reason}
         />
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label="Filtrar por estado"
-        >
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           {(
             [
               { value: 'active', label: 'Con cargo vigente' },
@@ -311,11 +423,28 @@ export function MembersDirectoryView() {
               {opt.label}
             </Button>
           ))}
+
+          {(
+            [
+              { value: 'ALL', label: 'Todo estado cert.' },
+              { value: 'ELIGIBLE', label: 'Habilitados Cert. (>=3 ap.)' },
+              { value: 'IN_PROGRESS', label: 'En riesgo (<3 ap.)' },
+            ] as const
+          ).map((opt) => (
+            <Button
+              key={opt.value}
+              size="sm"
+              variant={certFilter === opt.value ? 'secondary' : 'ghost'}
+              onClick={() => setCertFilter(opt.value)}
+            >
+              {opt.label}
+            </Button>
+          ))}
         </div>
 
-        <div className="w-full sm:w-80">
+        <div className="w-full lg:w-80">
           <Input
-            placeholder="Buscar por nombre o correo..."
+            placeholder="Buscar por nombre, correo o especialización..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             error={!queryCheck.safe ? queryCheck.reason : undefined}
@@ -328,13 +457,14 @@ export function MembersDirectoryView() {
         data={filtered}
         rowKey={(row) => row.slug}
         emptyTitle="Nadie coincide con los filtros"
-        emptyDescription="Prueba cambiando el filtro entre vigentes, históricos o todos."
+        emptyDescription="Prueba cambiando el filtro entre vigentes, históricos o estado de certificación."
       />
 
+      {/* Modal: Alta de Miembro con Métricas Playbook */}
       <ModalDialog
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Nueva persona en el directorio"
+        title="Nueva persona en el directorio (Playbook P&G)"
       >
         <form onSubmit={handleCreatePerson} className="space-y-4">
           {formError && (
@@ -362,47 +492,75 @@ export function MembersDirectoryView() {
             />
           </div>
 
-          <Input
-            label="Correo de vinculación (linkEmail)"
-            type="email"
-            placeholder="valeria@uni.edu.pe"
-            helperText="Permite que al registrarse con este correo adopte automáticamente su ficha del equipo."
-            value={linkEmail}
-            onChange={(e) => setLinkEmail(e.target.value)}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Correo de vinculación (linkEmail)"
+              type="email"
+              placeholder="valeria@uni.edu.pe"
+              value={linkEmail}
+              onChange={(e) => setLinkEmail(e.target.value)}
+            />
+            <Input
+              label="Especialización / Rol Playbook"
+              placeholder="Ej. Project Manager (PM), Data & IA, Brander"
+              value={specialization}
+              onChange={(e) => setSpecialization(e.target.value)}
+              required
+            />
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <Select
-              label="Nivel (Membership Level)"
+              label="Nivel Jerárquico"
               value={level}
               onChange={(e) => setLevel(e.target.value as MembershipLevel)}
               options={[
-                { value: 'BOARD', label: 'Junta Directiva (BOARD)' },
+                { value: 'BOARD', label: 'Core Team (BOARD)' },
                 { value: 'DIRECTOR', label: 'Dirección (DIRECTOR)' },
-                { value: 'LEADER', label: 'Liderazgo (LEADER)' },
+                { value: 'LEADER', label: 'Liderazgo / PM (LEADER)' },
                 { value: 'SQUAD_LEAD', label: 'Squad Lead (SQUAD_LEAD)' },
                 { value: 'VOLUNTEER', label: 'Voluntariado (VOLUNTEER)' },
               ]}
             />
             <Input
               label="Etiqueta de Cargo"
-              placeholder="Ej. Tech Team Lead Dev"
+              placeholder="Ej. Voluntario Activo"
               value={roleLabel}
               onChange={(e) => setRoleLabel(e.target.value)}
             />
             <Select
-              label="Unidad"
+              label="Área o Squad"
               value={unitName}
               onChange={(e) => setUnitName(e.target.value)}
               options={[
-                { value: 'Tecnología', label: 'Tecnología' },
-                { value: 'Capacitaciones', label: 'Capacitaciones' },
-                { value: 'Marketing', label: 'Marketing' },
-                { value: 'GTH', label: 'GTH' },
-                { value: 'RRPP', label: 'RRPP' },
-                { value: 'Google Cloud', label: 'Squad Google Cloud' },
-                { value: 'AWS', label: 'Squad AWS' },
+                { value: 'Proyectos Estudiantiles', label: 'Proyectos Estudiantiles' },
+                { value: 'Capacitación y Empleabilidad', label: 'Capacitación y Empleabilidad' },
+                { value: 'Competencias e Innovación', label: 'Competencias e Innovación (ATID)' },
+                { value: 'Marketing y Diseño', label: 'Marketing y Diseño' },
+                { value: 'Audiovisual y Redes', label: 'Audiovisual y Redes' },
+                { value: 'Relaciones Públicas', label: 'Relaciones Públicas' },
+                { value: 'People and Growth', label: 'People and Growth (P&G)' },
+                { value: 'Squad AWS', label: 'Squad AWS' },
+                { value: 'Squad Google Cloud', label: 'Squad Google Cloud' },
+                { value: 'Squad Microsoft', label: 'Squad Microsoft' },
               ]}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Aportes verificados iniciales"
+              type="number"
+              min={0}
+              value={verifiedContributions}
+              onChange={(e) => setVerifiedContributions(e.target.value)}
+            />
+            <Input
+              label="Horas extracurriculares acumuladas"
+              type="number"
+              min={0}
+              value={extracurricularHours}
+              onChange={(e) => setExtracurricularHours(e.target.value)}
             />
           </div>
 
@@ -415,6 +573,69 @@ export function MembersDirectoryView() {
             </Button>
           </div>
         </form>
+      </ModalDialog>
+
+      {/* Modal: Previsualización de Constancia / Certificado DSC UNI */}
+      <ModalDialog
+        isOpen={Boolean(selectedCertPerson)}
+        onClose={() => setSelectedCertPerson(null)}
+        title="Constancia de Habilitación — Certificado Oficial DSC UNI"
+      >
+        {selectedCertPerson && (
+          <div className="space-y-4">
+            <div className="rounded-md border border-subtle bg-surface-elevated p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <Badge variant="primary">Developer Student Club UNI</Badge>
+                <Badge variant="success">Habilitado (&gt;= 3 aportes)</Badge>
+              </div>
+              <h4 className="text-lg font-bold text-foreground">
+                {selectedCertPerson.firstName} {selectedCertPerson.lastName}
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                Por su participación activa como{' '}
+                <strong className="text-foreground">
+                  {selectedCertPerson.roleLabel} ({selectedCertPerson.specialization})
+                </strong>{' '}
+                en la unidad de{' '}
+                <strong className="text-foreground">
+                  {selectedCertPerson.unitName ?? 'CORE TEAM'}
+                </strong>{' '}
+                durante el periodo{' '}
+                <strong className="text-foreground">
+                  {selectedCertPerson.term}
+                </strong>
+                .
+              </p>
+              <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
+                <div className="rounded-md border border-subtle bg-surface p-3">
+                  <span className="text-muted-foreground block">
+                    Aportes Verificados
+                  </span>
+                  <strong className="text-base text-primary">
+                    {selectedCertPerson.verifiedContributions} entregables
+                  </strong>
+                </div>
+                <div className="rounded-md border border-subtle bg-surface p-3">
+                  <span className="text-muted-foreground block">
+                    Horas Extracurriculares
+                  </span>
+                  <strong className="text-base text-primary">
+                    {selectedCertPerson.extracurricularHours} horas académicas
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                variant="primary"
+                onClick={() => setSelectedCertPerson(null)}
+              >
+                Cerrar previsualización
+              </Button>
+            </div>
+          </div>
+        )}
       </ModalDialog>
     </div>
   );

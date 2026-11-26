@@ -109,7 +109,7 @@ export function PanelAuditView() {
     <div className="space-y-6">
       <PageHeader
         title="Auditoría"
-        description="Quién cambió qué y cuándo, del más reciente al más antiguo. Cada cambio del panel se registra en la misma transacción (Capacidad: audit:read)."
+        description="Historial cronológico de cambios realizados en el panel."
         badge={`${AUDIT_LOGS.length} registros`}
         icon="Activity"
       />

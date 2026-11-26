@@ -22,17 +22,24 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div className="flex flex-col gap-4 pb-6 mb-6 border-b border-subtle sm:flex-row sm:items-center sm:justify-between">
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2.5">
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2.5">
           {icon && (
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent text-accent-foreground">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
               <Icon name={icon} className="h-5 w-5" />
             </div>
           )}
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {title}
           </h1>
-          {badge && <Badge variant={badgeVariant}>{badge}</Badge>}
+          {badge && (
+            <Badge
+              variant={badgeVariant}
+              className="whitespace-nowrap shrink-0"
+            >
+              {badge}
+            </Badge>
+          )}
         </div>
         {description && (
           <p className="text-sm text-muted-foreground max-w-3xl">{description}</p>
@@ -108,11 +115,15 @@ export function StatCard({
           </span>
         )}
       </div>
-      <div className="mt-3 flex items-baseline justify-between gap-2">
-        <span className="text-2xl font-bold tracking-tight text-foreground">
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-2xl font-bold tracking-tight text-foreground whitespace-nowrap">
           {value}
         </span>
-        {trend && <Badge variant={trendStatus}>{trend}</Badge>}
+        {trend && (
+          <Badge variant={trendStatus} className="whitespace-nowrap shrink-0">
+            {trend}
+          </Badge>
+        )}
       </div>
     </div>
   );

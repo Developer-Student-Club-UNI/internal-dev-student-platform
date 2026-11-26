@@ -108,6 +108,9 @@ importers:
       '@modules/internal-board-portal--members-directory':
         specifier: workspace:*
         version: link:../../modules/internal-board-portal/members-directory
+      '@modules/internal-board-portal--okrs':
+        specifier: workspace:*
+        version: link:../../modules/internal-board-portal/okrs
       '@modules/internal-board-portal--panel-audit':
         specifier: workspace:*
         version: link:../../modules/internal-board-portal/panel-audit
@@ -132,6 +135,12 @@ importers:
       '@modules/internal-board-portal--panel-users':
         specifier: workspace:*
         version: link:../../modules/internal-board-portal/panel-users
+      '@modules/internal-board-portal--pedidos':
+        specifier: workspace:*
+        version: link:../../modules/internal-board-portal/pedidos
+      '@modules/internal-board-portal--tareas':
+        specifier: workspace:*
+        version: link:../../modules/internal-board-portal/tareas
       '@repo/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
@@ -187,6 +196,9 @@ importers:
 
   modules/external-community-web/events-showcase:
     dependencies:
+      '@repo/api-client':
+        specifier: workspace:*
+        version: link:../../../packages/api-client
       '@repo/auth':
         specifier: workspace:*
         version: link:../../../packages/auth
@@ -255,6 +267,9 @@ importers:
 
   modules/external-community-web/team:
     dependencies:
+      '@repo/api-client':
+        specifier: workspace:*
+        version: link:../../../packages/api-client
       '@repo/auth':
         specifier: workspace:*
         version: link:../../../packages/auth
@@ -289,6 +304,9 @@ importers:
 
   modules/external-community-web/volunteer-signup:
     dependencies:
+      '@repo/api-client':
+        specifier: workspace:*
+        version: link:../../../packages/api-client
       '@repo/auth':
         specifier: workspace:*
         version: link:../../../packages/auth
@@ -356,6 +374,40 @@ importers:
         version: 5.9.3
 
   modules/internal-board-portal/members-directory:
+    dependencies:
+      '@repo/auth':
+        specifier: workspace:*
+        version: link:../../../packages/auth
+      '@repo/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+      '@repo/security':
+        specifier: workspace:*
+        version: link:../../../packages/security
+      '@repo/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../../../packages/config
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  modules/internal-board-portal/okrs:
     dependencies:
       '@repo/auth':
         specifier: workspace:*
@@ -661,6 +713,74 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  modules/internal-board-portal/pedidos:
+    dependencies:
+      '@repo/auth':
+        specifier: workspace:*
+        version: link:../../../packages/auth
+      '@repo/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+      '@repo/security':
+        specifier: workspace:*
+        version: link:../../../packages/security
+      '@repo/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../../../packages/config
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  modules/internal-board-portal/tareas:
+    dependencies:
+      '@repo/auth':
+        specifier: workspace:*
+        version: link:../../../packages/auth
+      '@repo/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+      '@repo/security':
+        specifier: workspace:*
+        version: link:../../../packages/security
+      '@repo/ui':
+        specifier: workspace:*
+        version: link:../../../packages/ui
+    devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../../../packages/config
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   packages/api-client:
     dependencies:
       '@repo/security':
@@ -706,6 +826,9 @@ importers:
 
   packages/layouts:
     dependencies:
+      '@repo/api-client':
+        specifier: workspace:*
+        version: link:../api-client
       '@repo/auth':
         specifier: workspace:*
         version: link:../auth

@@ -1,6 +1,12 @@
 'use client';
 
 import * as React from 'react';
+import {
+  ensureSession,
+  fetchCurrentUser,
+  logoutSession,
+} from '@repo/api-client';
+import { useAuth } from '@repo/auth';
 import { Button, Icon } from '@repo/ui';
 import {
   DSC_UNI_COMMUNITY_DEFAULT,
@@ -31,8 +37,34 @@ const CORE_DSC_PATHS = new Set([
  */
 export function ExternalPublicShell({ app, modules, children }: ShellProps) {
   const community = app.community ?? DSC_UNI_COMMUNITY_DEFAULT;
+  const { user, loginWithBackendUser, logoutUser } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [nosotrosOpen, setNosotrosOpen] = React.useState(false);
+
+  const isAuthenticated = user.role !== 'guest';
+  const cleanFullName = user.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+  const firstName = cleanFullName.split(/\s+/)[0] ?? '';
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    const restoreSession = async () => {
+      try {
+        const renewed = await ensureSession();
+        if (!renewed) return;
+        const { user: apiUser } = await fetchCurrentUser(controller.signal);
+        loginWithBackendUser(apiUser);
+      } catch {
+        // Sin sesión previa activa
+      }
+    };
+    void restoreSession();
+    return () => controller.abort();
+  }, [loginWithBackendUser]);
+
+  const handleLogout = () => {
+    void logoutSession().catch(() => {});
+    logoutUser();
+  };
 
   const extraModules = React.useMemo(
     () =>
@@ -157,17 +189,47 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
             ))}
           </nav>
 
-          {/* Botón Iniciar Sesión (igual a Navbar.tsx) */}
-          <div className="hidden md:flex items-center">
-            <a href={app.branding?.primaryCta?.href ?? '/contacto'}>
-              <Button
-                size="md"
-                variant="primary"
-                className="rounded-md px-6 h-10 text-sm font-semibold"
-              >
-                {app.branding?.primaryCta?.label ?? 'Iniciar Sesión'}
-              </Button>
-            </a>
+          {/* Control de Sesión o Botón Iniciar Sesión (fiel a Navbar.tsx commit 2db1109) */}
+          <div className="hidden md:flex items-center gap-3">
+            {isAuthenticated ? (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium text-muted-foreground">
+                  Hola,{' '}
+                  <strong className="hidden lg:inline text-foreground">
+                    {cleanFullName}
+                  </strong>
+                  <strong className="lg:hidden text-foreground">
+                    {firstName}
+                  </strong>
+                </span>
+                <a href="/contacto" title="Mi cuenta">
+                  <Button size="sm" variant="outline" className="gap-1.5">
+                    <Icon name="UserCheck" className="h-4 w-4" />
+                    <span className="hidden lg:inline">Mi cuenta</span>
+                  </Button>
+                </a>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  title="Cerrar sesión"
+                  onClick={handleLogout}
+                  className="gap-1.5 text-muted-foreground hover:text-status-danger"
+                >
+                  <Icon name="LogOut" className="h-4 w-4" />
+                  <span className="hidden xl:inline">Cerrar sesión</span>
+                </Button>
+              </div>
+            ) : (
+              <a href={app.branding?.primaryCta?.href ?? '/login'}>
+                <Button
+                  size="md"
+                  variant="primary"
+                  className="rounded-md px-6 h-10 text-sm font-semibold"
+                >
+                  {app.branding?.primaryCta?.label ?? 'Iniciar Sesión'}
+                </Button>
+              </a>
+            )}
           </div>
 
           {/* Botón Hamburguesa Móvil */}
@@ -228,7 +290,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
             </nav>
             <div>
               <a
-                href={app.branding?.primaryCta?.href ?? '/contacto'}
+                href={app.branding?.primaryCta?.href ?? '/login'}
                 className="block"
               >
                 <Button fullWidth variant="primary">
@@ -254,7 +316,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
             />
             <div className="flex items-center gap-4 text-xs text-primary-foreground/80">
               <a
-                href="https://linkedin.com"
+                href="https://www.linkedin.com/company/dsc-uni"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-primary-foreground"
@@ -262,7 +324,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
                 LinkedIn
               </a>
               <a
-                href="https://wa.me/51989098789"
+                href="https://chat.whatsapp.com/CrAaTPjF4GV1hi3YvPteuE"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-primary-foreground"
@@ -270,7 +332,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
                 WhatsApp
               </a>
               <a
-                href="https://tiktok.com"
+                href="https://www.tiktok.com/@dsc.uni"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-primary-foreground"
@@ -278,7 +340,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
                 TikTok
               </a>
               <a
-                href="https://facebook.com"
+                href="https://www.facebook.com/DSCUNI/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-primary-foreground"
@@ -286,7 +348,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
                 Facebook
               </a>
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/dsc_uni"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-primary-foreground"
@@ -312,7 +374,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
             <a href="/contacto" className="hover:text-primary-foreground">
               Contacto
             </a>
-            <a href="/contacto" className="hover:text-primary-foreground">
+            <a href="/login" className="hover:text-primary-foreground">
               Iniciar Sesión
             </a>
           </nav>
@@ -321,7 +383,7 @@ export function ExternalPublicShell({ app, modules, children }: ShellProps) {
             <h3 className="font-bold text-primary-foreground">Información</h3>
             <p className="flex items-center gap-2">
               <Icon name="Mail" className="h-4 w-4 shrink-0" />
-              <span>dsc@gmail.com</span>
+              <span>dscuni.contacto@gmail.com</span>
             </p>
             <p className="flex items-center gap-2">
               <Icon name="MapPin" className="h-4 w-4 shrink-0" />

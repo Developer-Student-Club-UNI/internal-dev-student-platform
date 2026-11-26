@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { apiRequest, type ApiTeam, type ApiTeamMember } from '@repo/api-client';
 import {
   Badge,
   Button,
@@ -11,13 +12,14 @@ import {
   SectionTitle,
 } from '@repo/ui';
 
-type LeaderGroup = 'junta-directiva' | 'direccion' | 'tech' | 'squad';
+type LeaderGroup = 'junta-directiva' | 'direccion' | 'liderazgo' | 'squad';
 
 interface TeamLeader {
-  id: number;
+  slug: string;
   firstName: string;
   lastName: string;
   role: string;
+  unit?: string;
   group: LeaderGroup;
   photo: string;
   about: string;
@@ -27,7 +29,7 @@ interface TeamLeader {
 }
 
 interface TeamVolunteer {
-  id: number;
+  slug: string;
   firstName: string;
   lastName: string;
   career: string;
@@ -39,278 +41,299 @@ interface TeamVolunteer {
   github?: string;
 }
 
-const LEADERS: TeamLeader[] = [
+const DEFAULT_AVATAR = '/images/avatars/avatar.svg';
+
+const FALLBACK_LEADERS: TeamLeader[] = [
+  // 1. Junta Directiva (4)
   {
-    id: 1,
-    firstName: 'Valeria',
-    lastName: 'Galindez',
-    role: 'Secretaría',
+    slug: 'rocio-blas',
+    firstName: 'ROCIO JOHANNA',
+    lastName: 'BLAS CARPIO',
+    role: 'Presidenta',
     group: 'junta-directiva',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      '¡Hola! Soy estudiante de Ingeniería. Me encanta organizar equipos y hacer que las cosas sucedan dentro del club.',
-    skills: ['Gestión', 'Scrum', 'Notion', 'Comunicación'],
-    linkedin: 'https://linkedin.com',
+    photo: DEFAULT_AVATAR,
+    about: 'Presidenta del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 2,
-    firstName: 'Luis',
-    lastName: 'Gonzales',
-    role: 'Lead',
+    slug: 'alexandra-cornejo',
+    firstName: 'Alexandra Belén',
+    lastName: 'Cornejo Quiñones',
+    role: 'Vicepresidenta',
     group: 'junta-directiva',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Lead del DSC UNI. Apasionado por construir comunidad y por el desarrollo backend.',
-    skills: ['Node.js', 'GCP', 'Firebase', 'Liderazgo'],
-    linkedin: 'https://linkedin.com',
-    github: 'https://github.com',
+    photo:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/people/0a32c63f-7e99-4fdb-b108-a02f76826b7a.jpg',
+    about: 'Vicepresidenta del Developer Student Club UNI — Ingeniería de Telecomunicaciones.',
+    skills: [],
+    linkedin: 'https://www.linkedin.com/in/alexandra-bel%C3%A9n-cornejo-qui%C3%B1ones',
   },
   {
-    id: 3,
-    firstName: 'Daniela',
-    lastName: 'Chanta',
-    role: 'Co - Lead',
+    slug: 'eduardo-campos',
+    firstName: 'EDUARDO FABRIZIO',
+    lastName: 'CAMPOS PISFIL',
+    role: 'Vicepresidente',
     group: 'junta-directiva',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Co-Lead del club. Me interesa el diseño de producto y la experiencia de usuario.',
-    skills: ['UX', 'Figma', 'Design Systems', 'Investigación'],
-    linkedin: 'https://linkedin.com',
+    photo: DEFAULT_AVATAR,
+    about: 'Vicepresidente del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 4,
-    firstName: 'Cristina',
-    lastName: 'Ruiz',
-    role: 'Capacitaciones',
-    group: 'direccion',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Dirijo las capacitaciones del club: talleres, charlas y rutas de aprendizaje para los miembros.',
-    skills: ['Machine Learning', 'Python', 'Teaching'],
-    linkedin: 'https://linkedin.com',
+    slug: 'lindher-cardenas',
+    firstName: 'Lindher',
+    lastName: 'Cardenas',
+    role: 'Secretario',
+    group: 'junta-directiva',
+    photo: DEFAULT_AVATAR,
+    about: 'Secretario del Developer Student Club UNI.',
+    skills: [],
   },
+  // 2. Dirección (7)
   {
-    id: 5,
-    firstName: 'Sharon',
-    lastName: 'Quiñones',
-    role: 'GTH',
-    group: 'direccion',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      '¡Hola! Soy estudiante de Ingeniería. Me gusta crear experiencias amigables para los usuarios en la web.',
-    skills: [
-      'Javascript',
-      'Angular',
-      'SEO',
-      'Typescript',
-      'Accessibility',
-      'Web Performance',
-    ],
-    linkedin: 'https://linkedin.com',
-    github: 'https://github.com',
-  },
-  {
-    id: 6,
-    firstName: 'Maria',
-    lastName: 'Limachi',
-    role: 'Marketing',
-    group: 'direccion',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Encargada de la imagen del club y de que nuestros eventos lleguen a más estudiantes.',
-    skills: ['Marketing Digital', 'Branding', 'Redes Sociales'],
-    linkedin: 'https://linkedin.com',
-  },
-  {
-    id: 7,
-    firstName: 'Fransua',
-    lastName: 'Leon',
-    role: 'Tecnología',
-    group: 'direccion',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Dirijo el área de tecnología del club: proyectos internos y mentoría técnica.',
-    skills: ['React', 'TypeScript', 'Cloud', 'Arquitectura'],
-    github: 'https://github.com',
-  },
-  {
-    id: 8,
-    firstName: 'Sebastian',
-    lastName: 'Siccha',
-    role: 'RRPP',
-    group: 'direccion',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Gestiono las relaciones públicas y las alianzas del club con empresas y otras comunidades.',
-    skills: ['Networking', 'Alianzas', 'Comunicación'],
-    linkedin: 'https://linkedin.com',
-  },
-  {
-    id: 9,
-    firstName: 'Cesar',
-    lastName: 'Salazar',
-    role: 'Subdirector de Tecnología',
-    group: 'tech',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Apoyo la dirección técnica del club y coordino los equipos de desarrollo.',
-    skills: ['Java', 'Spring', 'DevOps'],
-    github: 'https://github.com',
-  },
-  {
-    id: 10,
+    slug: 'gerson-zuniga',
     firstName: 'Gerson',
     lastName: 'Zuñiga',
-    role: 'Tech Team Lead Dev',
-    group: 'tech',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Lidero el equipo de desarrollo web del club. Fan de React y del open source.',
-    skills: ['React', 'TypeScript', 'Node.js', 'SCSS'],
-    github: 'https://github.com',
+    role: 'Proyectos',
+    unit: 'Proyectos',
+    group: 'direccion',
+    photo:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/people/7f7d0690-da30-473f-9a76-5fe8675d20b4.png',
+    about: 'ewe x',
+    skills: ['UX', 'Figma', 'Design Systems', 'Investigación'],
     linkedin: 'https://linkedin.com',
+    github: 'https://github.com/GersoZz',
   },
   {
-    id: 11,
-    firstName: 'Jonatan',
-    lastName: 'Rojas',
-    role: 'Tech Team Lead Cloud',
-    group: 'tech',
-    photo: '/images/avatars/avatar.svg',
-    about:
-      'Lidero el equipo de cloud. Me apasiona la infraestructura y la automatización.',
-    skills: ['GCP', 'Terraform', 'Kubernetes'],
-    github: 'https://github.com',
+    slug: 'jhoveran-cuno',
+    firstName: 'Jhoveran',
+    lastName: 'Cuno',
+    role: 'Capacitaciones',
+    unit: 'Capacitaciones',
+    group: 'direccion',
+    photo: DEFAULT_AVATAR,
+    about: 'Director de Capacitaciones del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 12,
-    firstName: 'Jheisson',
-    lastName: 'Hilario',
-    role: 'Huawei',
-    group: 'squad',
-    photo: '/images/avatars/avatar.svg',
-    about: 'Miembro del squad Huawei Cloud del club.',
-    skills: ['Huawei Cloud', 'Python'],
-    linkedin: 'https://linkedin.com',
+    slug: 'fernando-flores',
+    firstName: 'Fernando',
+    lastName: 'Flores',
+    role: 'Competencias',
+    unit: 'Competencias',
+    group: 'direccion',
+    photo: DEFAULT_AVATAR,
+    about: 'Director de Competencias del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 13,
-    firstName: 'Eduardo',
-    lastName: 'Roberto',
-    role: 'Google',
-    group: 'squad',
-    photo: '/images/avatars/avatar.svg',
-    about: 'Miembro del squad de Google Cloud del club.',
-    skills: ['GCP', 'Firebase', 'Flutter'],
-    github: 'https://github.com',
+    slug: 'amir-huake',
+    firstName: 'Amir',
+    lastName: 'Huake',
+    role: 'Marketing',
+    unit: 'Marketing',
+    group: 'direccion',
+    photo: DEFAULT_AVATAR,
+    about: 'Director de Marketing del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 14,
-    firstName: 'Jhon',
-    lastName: 'Rojas',
-    role: 'IBM',
-    group: 'squad',
-    photo: '/images/avatars/avatar.svg',
-    about: 'Miembro del squad de IBM Cloud del club.',
-    skills: ['IBM Cloud', 'Watson', 'Node.js'],
-    linkedin: 'https://linkedin.com',
+    slug: 'mariliz-ybanez',
+    firstName: 'Mariliz',
+    lastName: 'Ybañez',
+    role: 'Audiovisual',
+    unit: 'Audiovisual',
+    group: 'direccion',
+    photo: DEFAULT_AVATAR,
+    about: 'Directora de Audiovisual del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 15,
-    firstName: 'Brenda',
-    lastName: 'Mendoza',
+    slug: 'elena-montoya',
+    firstName: 'Elena',
+    lastName: 'Montoya',
+    role: 'Relaciones Públicas',
+    unit: 'Relaciones Públicas',
+    group: 'direccion',
+    photo: DEFAULT_AVATAR,
+    about: 'Directora de Relaciones Públicas del Developer Student Club UNI.',
+    skills: [],
+  },
+  {
+    slug: 'bruno-merma',
+    firstName: 'Bruno Jair',
+    lastName: 'Merma Fernandez',
+    role: 'People and Growth',
+    unit: 'People and Growth',
+    group: 'direccion',
+    photo: DEFAULT_AVATAR,
+    about: 'Director de People and Growth del Developer Student Club UNI.',
+    skills: [],
+  },
+  // 3. Liderazgo (5)
+  {
+    slug: 'edward-rivera',
+    firstName: 'Edward',
+    lastName: 'Antonio Rivera',
+    role: 'Subdir. Relaciones Públicas',
+    unit: 'Relaciones Públicas',
+    group: 'liderazgo',
+    photo: DEFAULT_AVATAR,
+    about: 'Subdirector de Relaciones Públicas del Developer Student Club UNI.',
+    skills: [],
+  },
+  {
+    slug: 'talia-vargas',
+    firstName: 'Talia',
+    lastName: 'Vargas',
+    role: 'Subdir. Audiovisual',
+    unit: 'Audiovisual',
+    group: 'liderazgo',
+    photo: DEFAULT_AVATAR,
+    about: 'Subdirectora de Audiovisual del Developer Student Club UNI.',
+    skills: [],
+  },
+  {
+    slug: 'naylyn-jaimes',
+    firstName: 'Naylyn',
+    lastName: 'Jaimes Bazan',
+    role: 'Subdir. Marketing',
+    unit: 'Marketing',
+    group: 'liderazgo',
+    photo: DEFAULT_AVATAR,
+    about: 'Subdirectora de Marketing del Developer Student Club UNI.',
+    skills: [],
+  },
+  {
+    slug: 'cristhian-briceno',
+    firstName: 'Cristhian Javier',
+    lastName: 'Briceño Cabello',
+    role: 'Subdir. Proyectos',
+    unit: 'Proyectos',
+    group: 'liderazgo',
+    photo: DEFAULT_AVATAR,
+    about: 'Subdirector de Proyectos del Developer Student Club UNI.',
+    skills: [],
+  },
+  {
+    slug: 'renzo-huamani',
+    firstName: 'Renzo',
+    lastName: 'Huamani Moron',
+    role: 'Subdir. Competencias',
+    unit: 'Competencias',
+    group: 'liderazgo',
+    photo: DEFAULT_AVATAR,
+    about: 'Subdirector de Competencias del Developer Student Club UNI.',
+    skills: [],
+  },
+  // 4. Squad (1)
+  {
+    slug: 'cesar',
+    firstName: 'César',
+    lastName: 'Carrasco',
     role: 'AWS',
+    unit: 'AWS',
     group: 'squad',
-    photo: '/images/avatars/avatar.svg',
-    about: 'Miembro del squad de AWS del club.',
-    skills: ['AWS', 'Lambda', 'DynamoDB'],
-    linkedin: 'https://linkedin.com',
-  },
-  {
-    id: 16,
-    firstName: 'Cesar',
-    lastName: 'Augusto',
-    role: 'Microsoft',
-    group: 'squad',
-    photo: '/images/avatars/avatar.svg',
-    about: 'Miembro del squad de Microsoft Azure del club.',
-    skills: ['Azure', 'C#', '.NET'],
-    github: 'https://github.com',
+    photo: DEFAULT_AVATAR,
+    about: 'ola',
+    skills: ['Cloud', 'Devops', 'AWS', 'GCP', 'Kubernetes', 'Openshift'],
+    linkedin: 'https://www.linkedin.com/in/cesar-carrasco-rojas/',
+    github: 'https://github.com/Ceskard26',
   },
 ];
 
-const VOLUNTEERS: TeamVolunteer[] = [
+const FALLBACK_VOLUNTEERS: TeamVolunteer[] = [
   {
-    id: 1,
-    firstName: 'Alejandra',
-    lastName: 'Cáceres Jaramillo',
-    career: 'Ing. de Sistemas',
-    area: 'Marketing',
-    photo: '/images/jpgs/charla1.jpg',
-    about:
-      'Voluntaria del área de Marketing. Me encanta contar historias y hacer que la comunidad crezca a través de las redes.',
-    skills: ['Marketing Digital', 'Copywriting', 'Canva', 'Community Management'],
-    linkedin: 'https://linkedin.com',
+    slug: 'jostin-villanueva',
+    firstName: 'JOSTIN DANIEL',
+    lastName: 'VILLANUEVA CALDERON',
+    career: 'Ingeniería de Sistemas',
+    area: 'Proyectos',
+    photo:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/people/140fce74-ea19-41bf-be22-1d43fb58eb16.jpg',
+    about: 'Voluntario del área de Proyectos del Developer Student Club UNI.',
+    skills: [],
+    linkedin: 'https://www.linkedin.com/in/jostinvillanueva/',
+    github: 'https://github.com/NovaCalderon',
   },
   {
-    id: 2,
-    firstName: 'Julio Alfonso',
-    lastName: 'Suarez Durand',
-    career: 'Ing. de Sistemas',
-    area: 'Marketing',
-    photo: '/images/jpgs/charla2.jpg',
-    about:
-      'Apasionado por la creación de contenido y el diseño de campañas para eventos del club.',
-    skills: ['Diseño Gráfico', 'Redes Sociales', 'Figma', 'Storytelling'],
-    github: 'https://github.com',
+    slug: 'frank-chamorro',
+    firstName: 'FRANK IKER',
+    lastName: 'CHAMORRO JULCA',
+    career: '',
+    area: 'Proyectos',
+    photo: DEFAULT_AVATAR,
+    about: 'Voluntario del área de Proyectos del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 3,
-    firstName: 'Camila',
-    lastName: 'Paredes Soto',
-    career: 'Ing. de Software',
-    area: 'Tecnología',
-    photo: '/images/jpgs/charla3.jpg',
-    about:
-      'Colaboro en el desarrollo de las plataformas web del club y talleres prácticos de frontend.',
-    skills: ['React', 'Next.js', 'TypeScript', 'Tailwind CSS'],
-    github: 'https://github.com',
+    slug: 'joseph-de',
+    firstName: 'JOSEPH RODIL',
+    lastName: 'DE LA CRUZ HINOJO',
+    career: 'Ingeniería de Sistemas',
+    area: 'Proyectos',
+    photo: DEFAULT_AVATAR,
+    about: 'Voluntario del área de Proyectos del Developer Student Club UNI.',
+    skills: [],
+    linkedin: 'https://www.linkedin.com/in/joseph-dh-28987531a',
+    github: 'https://github.com/JosFenix-20/JosFenix-20',
   },
   {
-    id: 4,
-    firstName: 'Rodrigo',
-    lastName: 'Vargas Quispe',
-    career: 'Ciencia de la Computación',
-    area: 'Inteligencia Artificial',
-    photo: '/images/jpgs/charla4.jpg',
-    about:
-      'Entusiasta de los modelos de lenguaje y visión computacional aplicados a proyectos estudiantiles.',
-    skills: ['Python', 'PyTorch', 'Machine Learning', 'Data Science'],
-    linkedin: 'https://linkedin.com',
+    slug: 'brian-jara',
+    firstName: 'Brian Alessandro',
+    lastName: 'Jara Ysidro',
+    career: 'Ingenieria de sistemas',
+    area: 'Proyectos',
+    photo:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/people/f69efe7b-3bcf-4694-8604-b9445a474d5d.png',
+    about: 'Voluntario del área de Proyectos del Developer Student Club UNI.',
+    skills: [
+      'Python',
+      'PlatformIO',
+      'C++',
+      'PowerBI',
+      'Data Science',
+      'MLOPs',
+      'Researchs',
+      'Automation',
+      'Simulation',
+      'Data Analytics',
+      'SSH',
+    ],
+    linkedin: 'https://www.linkedin.com/in/brian-alessandro-jara-ysidro',
+    github: 'https://github.com/BrianJY-14',
   },
   {
-    id: 5,
-    firstName: 'Lucía',
-    lastName: 'Mendoza Salazar',
-    career: 'Ing. Industrial',
-    area: 'Gestión de Talento (GTH)',
-    photo: '/images/jpgs/charla5.jpg',
-    about:
-      'Coordino la integración de nuevos voluntarios y el seguimiento de clima dentro de los squads.',
-    skills: ['Liderazgo', 'Organización', 'Mentoría', 'Scrum'],
-    linkedin: 'https://linkedin.com',
+    slug: 'sebastian-mendoza',
+    firstName: 'SEBASTIAN YOMAR',
+    lastName: 'MENDOZA SULCA',
+    career: '',
+    area: 'Proyectos',
+    photo: DEFAULT_AVATAR,
+    about: 'Voluntario del área de Proyectos del Developer Student Club UNI.',
+    skills: [],
   },
   {
-    id: 6,
-    firstName: 'Mateo',
-    lastName: 'Huamán Castro',
-    career: 'Ing. de Sistemas',
-    area: 'Cloud & DevOps',
-    photo: '/images/jpgs/charla6.jpg',
-    about:
-      'Apoyo en el despliegue de laboratorios cloud y talleres de contenedores para la comunidad.',
-    skills: ['Docker', 'Google Cloud', 'Linux', 'GitHub Actions'],
-    github: 'https://github.com',
+    slug: 'adrian-vilcas',
+    firstName: 'ADRIAN',
+    lastName: 'VILCAS PILCO',
+    career: 'Ingeniería de Sistemas',
+    area: 'Proyectos',
+    photo:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/people/3021add2-9778-4f05-a9bb-7eb122235b0c.png',
+    about: 'Voluntario del área de Proyectos del Developer Student Club UNI.',
+    skills: [],
+    linkedin: 'https://www.linkedin.com/in/adrian-vilcas-pilco-6b12073aa',
+    github: 'https://github.com/Adrian28-cmd',
+  },
+  {
+    slug: 'joel-yaures',
+    firstName: 'JOEL LEONARDO',
+    lastName: 'YAURES CASANCA',
+    career: '',
+    area: 'Proyectos',
+    photo:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/people/d6bb19a5-b8b6-48a1-950d-b495607672fd.png',
+    about: 'Voluntario del área de Proyectos del Developer Student Club UNI.',
+    skills: [],
   },
 ];
 
@@ -330,54 +353,125 @@ const GROUP_BADGE_LABEL: Partial<Record<LeaderGroup, string>> = {
   squad: 'Squad',
 };
 
-const GROUP_BADGE_VARIANT: Partial<
-  Record<LeaderGroup, 'warning' | 'primary' | 'success'>
-> = {
-  'junta-directiva': 'warning',
-  direccion: 'primary',
-  squad: 'success',
+const GROUP_DOT_COLOR: Partial<Record<LeaderGroup, string>> = {
+  'junta-directiva': 'text-status-info',
+  direccion: 'text-primary',
+  squad: 'text-status-warning',
 };
 
+function capitalizeEs(word: string): string {
+  const lower = word.toLocaleLowerCase('es');
+  return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
+}
+
+/** "ROCIO JOHANNA" + "BLAS CARPIO" -> "Rocio Blas" (fiel a src/types/team.ts) */
+function shortName(member: { firstName: string; lastName: string }): string {
+  const first = member.firstName.trim().split(/\s+/)[0] ?? '';
+  const last = member.lastName.trim().split(/\s+/)[0] ?? '';
+  return [first, last].filter(Boolean).map(capitalizeEs).join(' ');
+}
+
+function fullNameFormatted(member: {
+  firstName: string;
+  lastName: string;
+}): string {
+  return `${member.firstName} ${member.lastName}`
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(capitalizeEs)
+    .join(' ');
+}
+
+function mapApiLeader(
+  member: ApiTeamMember,
+  group: LeaderGroup
+): TeamLeader {
+  return {
+    slug: member.slug,
+    firstName: member.firstName,
+    lastName: member.lastName,
+    role: member.label ?? member.unit?.name ?? '',
+    unit: member.unit?.name,
+    group,
+    photo: member.photoUrl ?? DEFAULT_AVATAR,
+    about: member.about ?? '',
+    skills: member.skills ?? [],
+    linkedin: member.linkedinUrl ?? undefined,
+    github: member.githubUrl ?? undefined,
+  };
+}
+
+function mapApiVolunteer(member: ApiTeamMember): TeamVolunteer {
+  return {
+    slug: member.slug,
+    firstName: member.firstName,
+    lastName: member.lastName,
+    career: member.career ?? '',
+    area: member.label ?? member.unit?.name ?? '',
+    photo: member.photoUrl ?? DEFAULT_AVATAR,
+    about: member.about ?? '',
+    skills: member.skills ?? [],
+    linkedin: member.linkedinUrl ?? undefined,
+    github: member.githubUrl ?? undefined,
+  };
+}
+
 export function TeamView() {
+  const [leaders, setLeaders] =
+    React.useState<TeamLeader[]>(FALLBACK_LEADERS);
+  const [volunteers, setVolunteers] =
+    React.useState<TeamVolunteer[]>(FALLBACK_VOLUNTEERS);
   const [selectedMember, setSelectedMember] =
     React.useState<SelectedMemberModal | null>(null);
 
-  const renderLeaderChips = (group: LeaderGroup) =>
-    LEADERS.filter((l) => l.group === group).map((leader) => {
-      const fullName = `${leader.firstName} ${leader.lastName}`;
-      const badgeLabel = GROUP_BADGE_LABEL[leader.group];
-      const badgeVariant = GROUP_BADGE_VARIANT[leader.group] ?? 'primary';
+  React.useEffect(() => {
+    const controller = new AbortController();
+    apiRequest<ApiTeam>('/team', {
+      auth: false,
+      signal: controller.signal,
+    })
+      .then((team) => {
+        const mappedLeaders: TeamLeader[] = [
+          ...team.board.map((m) => mapApiLeader(m, 'junta-directiva')),
+          ...team.directors.map((m) => mapApiLeader(m, 'direccion')),
+          ...team.leaders.map((m) => mapApiLeader(m, 'liderazgo')),
+          ...team.squadLeads.map((m) => mapApiLeader(m, 'squad')),
+        ];
+        const mappedVolunteers: TeamVolunteer[] = team.volunteers.map(
+          mapApiVolunteer
+        );
+        if (mappedLeaders.length > 0) setLeaders(mappedLeaders);
+        if (mappedVolunteers.length > 0) setVolunteers(mappedVolunteers);
+      })
+      .catch(() => {
+        // Mantiene el snapshot oficial de producción en caso de desconexión
+      });
 
-      return (
-        <div
-          key={leader.id}
-          className="flex items-center gap-3.5 rounded-pill border border-subtle bg-surface px-4 py-2.5 shadow-sm transition-transform hover:-translate-y-0.5"
-        >
-          <img
-            src={leader.photo}
-            alt={fullName}
-            className="h-12 w-12 rounded-full object-cover border border-subtle bg-background shrink-0"
-          />
-          <div className="flex flex-col text-left">
-            <span className="text-sm font-bold text-foreground">
-              {fullName}
-            </span>
-            <div className="flex flex-wrap items-center gap-2 mt-0.5">
-              <span className="text-xs text-muted-foreground">
-                {leader.role}
-              </span>
-              {badgeLabel && <Badge variant={badgeVariant}>{badgeLabel}</Badge>}
-            </div>
-          </div>
+    return () => controller.abort();
+  }, []);
+
+  const renderLeaderChips = (group: LeaderGroup) =>
+    leaders
+      .filter((l) => l.group === group)
+      .map((leader) => {
+        const displayShortName = shortName(leader);
+        const fullName = fullNameFormatted(leader);
+        const badgeLabel = GROUP_BADGE_LABEL[leader.group];
+        const dotColorClass = GROUP_DOT_COLOR[leader.group] ?? 'text-primary';
+        const contextLabel =
+          leader.group === 'liderazgo'
+            ? leader.unit ?? 'Liderazgo'
+            : badgeLabel ?? 'Liderazgo';
+
+        return (
           <Button
-            size="sm"
+            key={leader.slug}
             variant="ghost"
-            shape="pill"
-            aria-label={`Ver perfil de ${fullName}`}
             onClick={() =>
               setSelectedMember({
                 name: fullName,
-                subtitle: `${badgeLabel ?? 'Liderazgo Técnico'} — ${leader.role}`,
+                subtitle: `${contextLabel} - ${leader.role}`,
                 photo: leader.photo,
                 about: leader.about,
                 skills: leader.skills,
@@ -385,12 +479,32 @@ export function TeamView() {
                 github: leader.github,
               })
             }
+            className="flex w-full sm:w-80 h-20 items-center justify-start gap-3 rounded-md border border-subtle bg-surface px-4 py-2 text-left font-normal shadow-sm transition-all hover:-translate-y-0.5 hover:bg-surface hover:shadow-md"
           >
-            Ver
+            <img
+              src={leader.photo}
+              alt={displayShortName}
+              className="h-16 w-16 rounded-full object-cover bg-background shrink-0"
+            />
+            <div className="flex flex-1 min-w-0 flex-col text-left leading-tight">
+              <span className="text-base font-bold text-foreground truncate">
+                {displayShortName}
+              </span>
+              <span className="flex items-center justify-between gap-2 mt-1 w-full text-xs text-muted-foreground">
+                <span className="truncate font-normal">{leader.role}</span>
+                {badgeLabel && (
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${dotColorClass}`}
+                  >
+                    <span className="h-2 w-2 rounded-full bg-current" />
+                    <span>{badgeLabel}</span>
+                  </span>
+                )}
+              </span>
+            </div>
           </Button>
-        </div>
-      );
-    });
+        );
+      });
 
   return (
     <div>
@@ -422,40 +536,34 @@ export function TeamView() {
         />
       </section>
 
-      {/* 2. NUESTROS LÍDERES (Junta Directiva, Dirección, Liderazgo y Squads) */}
-      <section className="mx-auto max-w-7xl px-5 py-12 lg:px-12 space-y-8">
+      {/* 2. NUESTROS LÍDERES (Junta Directiva, Dirección, Liderazgo y Squads — fiel a Team.tsx) */}
+      <section className="mx-auto max-w-7xl px-5 py-12 lg:px-12 space-y-6">
         <SectionTitle>
           <Highlight>Nuestros</Highlight> Líderes
         </SectionTitle>
 
         {/* Fila 1: Junta Directiva */}
-        <div className="flex flex-wrap justify-center gap-4">
+        <div className="flex flex-wrap justify-center gap-4 max-w-5xl mx-auto pt-2">
           {renderLeaderChips('junta-directiva')}
         </div>
 
         {/* Fila 2: Dirección */}
-        <div className="flex flex-wrap justify-center gap-4">
+        <div className="flex flex-wrap justify-center gap-4 max-w-5xl mx-auto">
           {renderLeaderChips('direccion')}
         </div>
 
-        {/* Columnas inferiores: Liderazgo Técnico a la izquierda, Squads a la derecha */}
-        <div className="grid gap-6 md:grid-cols-2 max-w-4xl mx-auto pt-4">
-          <div className="flex flex-col gap-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center">
-              Liderazgo Técnico
-            </h3>
-            {renderLeaderChips('tech')}
+        {/* Columnas inferiores: Liderazgo a la izquierda (sin badge), Squads a la derecha */}
+        <div className="flex flex-col md:flex-row justify-center items-center md:items-start gap-4 pt-2">
+          <div className="flex flex-col gap-4 w-full sm:w-auto">
+            {renderLeaderChips('liderazgo')}
           </div>
-          <div className="flex flex-col gap-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center">
-              Squad Leads
-            </h3>
+          <div className="flex flex-col gap-4 w-full sm:w-auto">
             {renderLeaderChips('squad')}
           </div>
         </div>
       </section>
 
-      {/* 3. VOLUNTARIOS (VolunteerHex) */}
+      {/* 3. VOLUNTARIOS */}
       <section className="mx-auto max-w-7xl px-5 py-14 lg:px-12 space-y-10">
         <h2 className="text-center text-2xl font-normal text-foreground">
           Estos son algunos de nuestros
@@ -463,38 +571,42 @@ export function TeamView() {
           <strong className="text-3xl font-bold">Voluntarios</strong>
         </h2>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {VOLUNTEERS.map((vol) => {
-            const fullName = `${vol.firstName} ${vol.lastName}`;
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto">
+          {volunteers.map((vol) => {
+            const fullName = fullNameFormatted(vol);
             return (
               <div
-                key={vol.id}
-                className="group relative overflow-hidden rounded-md border border-subtle bg-surface shadow-sm transition-all hover:shadow-md"
+                key={vol.slug}
+                className="group relative overflow-hidden rounded-md border border-subtle bg-surface shadow-sm transition-all hover:shadow-md flex flex-col"
               >
-                <div className="h-52 w-full overflow-hidden">
+                <div className="h-52 w-full overflow-hidden bg-primary-darkest/10">
                   <img
                     src={vol.photo}
                     alt={fullName}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
-                <div className="p-5 flex items-center justify-between gap-3">
+                <div className="p-4 flex flex-1 flex-col justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-bold text-foreground">
+                    <h3 className="text-sm font-bold text-foreground">
                       {fullName}
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {vol.career} · Área: <strong>{vol.area}</strong>
+                      {vol.career ? `${vol.career} · ` : ''}Área:{' '}
+                      <strong>{vol.area}</strong>
                     </p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
                     shape="pill"
+                    fullWidth
                     onClick={() =>
                       setSelectedMember({
                         name: fullName,
-                        subtitle: `${vol.career} — ${vol.area}`,
+                        subtitle: vol.career
+                          ? `${vol.career} - ${vol.area}`
+                          : vol.area,
                         photo: vol.photo,
                         about: vol.about,
                         skills: vol.skills,
@@ -503,7 +615,7 @@ export function TeamView() {
                       })
                     }
                   >
-                    Ficha
+                    Ver ficha
                   </Button>
                 </div>
               </div>
@@ -538,22 +650,26 @@ export function TeamView() {
               </div>
             </div>
 
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {selectedMember.about}
-            </p>
-
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
-                Skills & Especialidades
+            {selectedMember.about && (
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {selectedMember.about}
               </p>
-              <div className="flex flex-wrap gap-2">
-                {selectedMember.skills.map((skill) => (
-                  <Badge key={skill} variant="primary">
-                    {skill}
-                  </Badge>
-                ))}
+            )}
+
+            {selectedMember.skills.length > 0 && (
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                  Skills & Especialidades
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedMember.skills.map((skill) => (
+                    <Badge key={skill} variant="primary">
+                      {skill}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex items-center gap-3 pt-2">
               {selectedMember.linkedin && (

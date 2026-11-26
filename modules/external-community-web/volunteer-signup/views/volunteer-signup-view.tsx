@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { ApiError, apiRequest, type ApiSite } from '@repo/api-client';
 import { useAuth } from '@repo/auth';
 import { sanitizeText, validateSafeInput } from '@repo/security';
 import {
@@ -55,10 +56,33 @@ const FAQ_ITEMS: FaqEntry[] = [
   },
 ];
 
+function toContactErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'No pudimos enviar tu mensaje. Inténtalo de nuevo.';
+  }
+  if (error.code === 'TOO_MANY_REQUESTS') {
+    return 'Has enviado varios mensajes seguidos. Espera un momento antes de volver a escribirnos.';
+  }
+  if (error.code === 'NETWORK_ERROR') {
+    return 'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.';
+  }
+  if (error.code === 'VALIDATION_ERROR') {
+    return error.message;
+  }
+  return 'No pudimos enviar tu mensaje. Inténtalo de nuevo.';
+}
+
 export function VolunteerSignupView() {
   const { csrfToken, verifyMutationCsrf } = useAuth();
   const [openFaqId, setOpenFaqId] = React.useState<string | null>('faq-1');
   const [messageModalOpen, setMessageModalOpen] = React.useState(false);
+
+  const [siteContact, setSiteContact] = React.useState({
+    email: 'dscuni.contacto@gmail.com',
+    phone: '-',
+    location: 'Ubicación FIIE - UNI',
+    schedule: 'Lunes - Sábado (9:00-22:00)',
+  });
 
   const [firstName, setFirstName] = React.useState('');
   const [lastName, setLastName] = React.useState('');
@@ -66,17 +90,49 @@ export function VolunteerSignupView() {
   const [phone, setPhone] = React.useState('');
   const [organization, setOrganization] = React.useState('');
   const [message, setMessage] = React.useState('');
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
-  const [securityError, setSecurityError] = React.useState<string | null>(null);
+  const [sendError, setSendError] = React.useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  React.useEffect(() => {
+    const controller = new AbortController();
+    apiRequest<ApiSite>('/site', {
+      auth: false,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (data?.contact) {
+          setSiteContact(data.contact);
+        }
+      })
+      .catch(() => {
+        // Conserva datos oficiales por defecto
+      });
+    return () => controller.abort();
+  }, []);
+
+  const resetForm = () => {
+    setFirstName('');
+    setLastName('');
+    setEmail('');
+    setPhone('');
+    setOrganization('');
+    setMessage('');
+  };
+
+  const handleCloseModal = () => {
+    resetForm();
+    setSubmitted(false);
+    setSendError(null);
+    setMessageModalOpen(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSecurityError(null);
+    setSendError(null);
 
     if (!verifyMutationCsrf(csrfToken)) {
-      setSecurityError(
-        'Token anti-CSRF inválido o expirado (OWASP A07). Recarga la página.'
-      );
+      setSendError('La sesión del formulario expiró. Recarga la página e inténtalo de nuevo.');
       return;
     }
 
@@ -92,20 +148,34 @@ export function VolunteerSignupView() {
     for (const field of fields) {
       const check = validateSafeInput(field.value);
       if (!check.safe) {
-        setSecurityError(
-          `[${check.threatType}] Campo "${field.label}": ${check.reason}`
-        );
+        setSendError(`Por favor revisa el campo "${field.label}".`);
         return;
       }
     }
 
-    setFirstName(sanitizeText(firstName, 100));
-    setLastName(sanitizeText(lastName, 100));
-    setEmail(sanitizeText(email, 160));
-    setPhone(sanitizeText(phone, 30));
-    setOrganization(sanitizeText(organization, 120));
-    setMessage(sanitizeText(message, 1000));
-    setSubmitted(true);
+    const cleanPayload = {
+      firstName: sanitizeText(firstName, 100),
+      lastName: sanitizeText(lastName, 100),
+      email: sanitizeText(email, 160),
+      phone: sanitizeText(phone, 30),
+      organization: sanitizeText(organization, 120) || undefined,
+      message: sanitizeText(message, 1000),
+    };
+
+    setIsSubmitting(true);
+    try {
+      await apiRequest('/contact', {
+        method: 'POST',
+        body: cleanPayload,
+        auth: false,
+      });
+      setSubmitted(true);
+      resetForm();
+    } catch (error) {
+      setSendError(toContactErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -113,7 +183,7 @@ export function VolunteerSignupView() {
       {/* 1. HERO CONTÁCTANOS (Contacto.tsx + Contacto.module.scss) */}
       <section className="relative">
         <img
-          src="/PortadaContacto.png"
+          src="/PortadaContacto.webp"
           alt="Miembros del Developer Student Club UNI"
           className="block h-72 sm:h-96 w-full object-cover"
         />
@@ -132,11 +202,11 @@ export function VolunteerSignupView() {
               <h2 className="text-lg font-bold tracking-wide">INFORMACIÓN</h2>
               <p className="flex items-center gap-2.5 text-sm">
                 <Icon name="Mail" className="h-4 w-4 shrink-0" />
-                <span>dsc@gmail.com</span>
+                <span>{siteContact.email}</span>
               </p>
               <p className="flex items-center gap-2.5 text-sm">
                 <Icon name="Activity" className="h-4 w-4 shrink-0" />
-                <span>989098789</span>
+                <span>{siteContact.phone}</span>
               </p>
             </div>
 
@@ -144,7 +214,7 @@ export function VolunteerSignupView() {
               <h2 className="text-lg font-bold tracking-wide">UBICACIÓN</h2>
               <p className="flex items-center gap-2.5 text-sm">
                 <Icon name="MapPin" className="h-4 w-4 shrink-0" />
-                <span>Ubicación FIIE / FIIS - UNI</span>
+                <span>{siteContact.location}</span>
               </p>
             </div>
 
@@ -154,7 +224,7 @@ export function VolunteerSignupView() {
               </h2>
               <p className="flex items-center gap-2.5 text-sm">
                 <Icon name="Clock" className="h-4 w-4 shrink-0" />
-                <span>Lunes - Sábado (9:00-22:00)</span>
+                <span>{siteContact.schedule}</span>
               </p>
             </div>
           </div>
@@ -165,7 +235,7 @@ export function VolunteerSignupView() {
               shape="pill"
               onClick={() => {
                 setSubmitted(false);
-                setSecurityError(null);
+                setSendError(null);
                 setMessageModalOpen(true);
               }}
               className="bg-surface text-primary font-semibold px-7 hover:bg-background"
@@ -177,7 +247,7 @@ export function VolunteerSignupView() {
 
         <div className="md:col-span-2 relative min-h-80 bg-surface-elevated flex flex-col items-center justify-center p-8 text-center">
           <img
-            src="/images/jpgs/team-dsc.jpg"
+            src="/images/webp/team-dsc.webp"
             alt="Campus Universidad Nacional de Ingeniería"
             className="absolute inset-0 h-full w-full object-cover opacity-20"
           />
@@ -206,9 +276,13 @@ export function VolunteerSignupView() {
                 size="sm"
                 variant="outline"
                 shape="pill"
-                onClick={() => setMessageModalOpen(true)}
+                onClick={() => {
+                  setSubmitted(false);
+                  setSendError(null);
+                  setMessageModalOpen(true);
+                }}
               >
-                Escribir al Club
+                Envíanos un mensaje
               </Button>
             </div>
           </div>
@@ -264,112 +338,105 @@ export function VolunteerSignupView() {
         </div>
       </section>
 
-      <CallToActionBanner
-        href="/contacto"
-        buttonLabel="Ver más"
-      />
+      <CallToActionBanner href="/contacto" buttonLabel="Ver más" />
 
-      {/* MODAL DE MENSAJE DE CONTACTO (MessageModal.tsx + POST /api/v1/contact) */}
+      {/* MODAL DE MENSAJE DE CONTACTO (Fiel a MessageModal.tsx de dsc-web-frontend) */}
       <ModalDialog
         isOpen={messageModalOpen}
-        onClose={() => setMessageModalOpen(false)}
-        title="Envíanos un mensaje — DSC UNI"
+        onClose={handleCloseModal}
+        title="Envíanos un mensaje"
       >
-        <div className="space-y-4">
-          {securityError && (
-            <Alert
-              variant="danger"
-              title="Mensaje bloqueado por Firewall OWASP (@repo/security)"
-              description={securityError}
-            />
-          )}
+        <div className="grid gap-6 md:grid-cols-5 items-center">
+          <div className="md:col-span-3 space-y-4">
+            <h2 className="text-xl font-bold text-foreground">
+              Envíanos un <Highlight>Mensaje</Highlight>
+            </h2>
 
-          {submitted ? (
-            <Alert
-              variant="success"
-              title="Mensaje enviado correctamente"
-              description={`Gracias ${firstName} ${lastName}. Hemos registrado tu mensaje (${email}) en el buzón del club.`}
-              action={
+            {submitted ? (
+              <div className="space-y-4 py-4">
+                <p className="text-lg font-bold text-foreground">
+                  ¡Mensaje enviado!
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Gracias por escribirnos. Nos pondremos en contacto contigo pronto.
+                </p>
                 <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSubmitted(false);
-                    setFirstName('');
-                    setLastName('');
-                    setEmail('');
-                    setPhone('');
-                    setOrganization('');
-                    setMessage('');
-                  }}
+                  type="button"
+                  variant="primary"
+                  fullWidth
+                  onClick={handleCloseModal}
                 >
-                  Enviar otro
+                  CERRAR
                 </Button>
-              }
-            />
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3" noValidate>
                 <Input
-                  label="Nombres"
-                  placeholder="Ej. Camila"
+                  placeholder="Nombres Completos"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   required
                 />
                 <Input
-                  label="Apellidos"
-                  placeholder="Ej. Paredes"
+                  placeholder="Apellidos Completos"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   required
                 />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
                 <Input
-                  label="Correo electrónico"
                   type="email"
-                  placeholder="camila@uni.edu.pe"
+                  placeholder="Correo Electrónico"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
                 <Input
-                  label="Teléfono / Celular"
-                  placeholder="989098789"
+                  type="tel"
+                  placeholder="Nro. Telefónico"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
                 />
-              </div>
+                <Input
+                  placeholder="Organización (Opcional)"
+                  value={organization}
+                  onChange={(e) => setOrganization(e.target.value)}
+                />
+                <Textarea
+                  placeholder="Déjanos un mensaje"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  required
+                />
 
-              <Input
-                label="Universidad / Organización (Opcional)"
-                placeholder="Ej. Universidad Nacional de Ingeniería"
-                value={organization}
-                onChange={(e) => setOrganization(e.target.value)}
-              />
+                {sendError && (
+                  <Alert
+                    variant="danger"
+                    title="No se pudo enviar el mensaje"
+                    description={sendError}
+                  />
+                )}
 
-              <Textarea
-                label="Mensaje"
-                placeholder="Escribe tu consulta, propuesta de alianza o interés en postular..."
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                required
-                helperText="Protegido contra XSS, SQLi/NoSQLi, Path Traversal y OWASP AI Prompt Injection."
-              />
-
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-xs font-mono text-muted-foreground">
-                  CSRF: {csrfToken}
-                </span>
-                <Button type="submit" variant="primary" shape="pill">
-                  Enviar mensaje
+                <Button
+                  type="submit"
+                  variant="primary"
+                  fullWidth
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? 'ENVIANDO…' : 'ENVIAR'}
                 </Button>
-              </div>
-            </form>
-          )}
+              </form>
+            )}
+          </div>
+
+          <div className="hidden md:flex md:col-span-2 items-center justify-center">
+            <img
+              src="/assets/dev-2.png"
+              alt=""
+              aria-hidden="true"
+              className="w-full max-w-xs h-auto object-contain"
+            />
+          </div>
         </div>
       </ModalDialog>
     </div>

@@ -26,7 +26,7 @@ export default defineApp({
     badgeText: 'DSC UNI',
     primaryCta: {
       label: 'Iniciar Sesión',
-      href: '/contacto',
+      href: '/login',
     },
   },
   navigation: {

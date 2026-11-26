@@ -66,6 +66,10 @@ export interface SessionTokens {
   csrfToken: string;
 }
 
+export interface GoogleLoginInput {
+  idToken: string;
+}
+
 export type RefreshResponse = SessionTokens;
 
 export interface LoginResponse extends SessionTokens {

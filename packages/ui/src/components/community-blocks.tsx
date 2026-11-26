@@ -66,16 +66,13 @@ export interface AllianceItem {
 }
 
 const DEFAULT_ALLIANCES: AllianceItem[] = [
-  { id: 1, name: 'Alianza 1', logo: '/images/jpgs/01-alianza.jpg' },
-  { id: 2, name: 'Alianza 2', logo: '/images/jpgs/02-alianza.jpg' },
-  { id: 3, name: 'Núcleo Centro Cultural', logo: '/images/jpgs/03-alianza.jpg' },
-  { id: 4, name: 'Alianza 4', logo: '/images/jpgs/04-alianza.jpg' },
-  { id: 5, name: 'Alianza 5', logo: '/images/jpgs/05-alianza.jpg' },
-  { id: 6, name: 'Alianza 6', logo: '/images/jpgs/06-alianza.jpg' },
-  { id: 7, name: 'Alianza 7', logo: '/images/jpgs/07-alianza.jpg' },
-  { id: 8, name: 'Alianza 8', logo: '/images/jpgs/08-alianza.jpg' },
-  { id: 9, name: 'Alianza 9', logo: '/images/jpgs/09-alianza.jpg' },
-  { id: 10, name: 'Alianza 10', logo: '/images/jpgs/10-alianza.jpg' },
+  { id: 1, name: 'AIS', logo: '/images/webp/AIS.webp' },
+  { id: 2, name: 'AWS SBG UNI', logo: '/images/webp/AWS SBG UNI.webp' },
+  { id: 3, name: 'IEEE CIS UNI', logo: '/images/webp/IEEE CIS UNI.webp' },
+  { id: 4, name: 'LABORAL AI', logo: '/images/webp/LABORAL AI.webp' },
+  { id: 5, name: 'LEAD UNI', logo: '/images/webp/LEAD UNI.webp' },
+  { id: 6, name: 'UNICODE', logo: '/images/webp/UNICODE.webp' },
+  { id: 7, name: 'ZENTOR', logo: '/images/webp/ZENTOR.webp' },
 ];
 
 export interface AlliancesShowcaseProps {
@@ -86,7 +83,7 @@ export function AlliancesShowcase({
   alliances = DEFAULT_ALLIANCES,
 }: AlliancesShowcaseProps) {
   const [activeIndex, setActiveIndex] = React.useState(0);
-  const visibleCount = 4;
+  const visibleCount = 3;
 
   const handlePrev = () => {
     setActiveIndex((prev) =>
@@ -131,7 +128,7 @@ export function AlliancesShowcase({
             ‹
           </Button>
 
-          <div className="grid flex-1 grid-cols-2 md:grid-cols-4 gap-6 items-center">
+          <div className="grid flex-1 grid-cols-2 lg:grid-cols-3 gap-6 items-center">
             {visibleItems.map((alliance, idx) => (
               <div
                 key={`${alliance.id}-${idx}`}
@@ -282,6 +279,160 @@ export function ModalDialog({
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+const GOOGLE_GSI_SRC = 'https://accounts.google.com/gsi/client';
+const DEFAULT_GOOGLE_CLIENT_ID =
+  typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_GOOGLE_CLIENT_ID
+    ? process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
+    : '606487837297-cic2ldkjecu9tsblpadesf6t81md1hf4.apps.googleusercontent.com';
+
+type GoogleIdentityWindow = Window & {
+  google?: {
+    accounts?: {
+      id?: {
+        initialize(options: {
+          client_id: string;
+          callback: (response: { credential?: string }) => void;
+        }): void;
+        renderButton(
+          parent: HTMLElement,
+          options: {
+            type?: 'standard' | 'icon';
+            theme?: 'outline' | 'filled_blue' | 'filled_black';
+            size?: 'small' | 'medium' | 'large';
+            text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+            shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+            width?: number;
+            locale?: string;
+          }
+        ): void;
+      };
+    };
+  };
+};
+
+let googleScriptLoading: Promise<void> | null = null;
+
+function loadGoogleIdentityScript(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  const win = window as GoogleIdentityWindow;
+  if (win.google?.accounts?.id) return Promise.resolve();
+
+  googleScriptLoading ??= new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${GOOGLE_GSI_SRC}"]`
+    );
+
+    const onLoad = () => {
+      if (win.google?.accounts?.id) resolve();
+      else reject(new Error('Google Identity Services no disponible'));
+    };
+
+    if (existing) {
+      existing.addEventListener('load', onLoad, { once: true });
+      existing.addEventListener(
+        'error',
+        () => reject(new Error('No se pudo cargar Google')),
+        { once: true }
+      );
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = GOOGLE_GSI_SRC;
+    script.async = true;
+    script.defer = true;
+    script.addEventListener('load', onLoad, { once: true });
+    script.addEventListener(
+      'error',
+      () => reject(new Error('No se pudo cargar Google')),
+      { once: true }
+    );
+    document.head.appendChild(script);
+  });
+
+  return googleScriptLoading.catch((err: unknown) => {
+    googleScriptLoading = null;
+    throw err;
+  });
+}
+
+export interface GoogleAuthButtonProps {
+  onCredential: (idToken: string) => void | Promise<void>;
+  text?: 'signin_with' | 'signup_with' | 'continue_with';
+  disabled?: boolean;
+  clientId?: string;
+}
+
+export function GoogleAuthButton({
+  onCredential,
+  text = 'signin_with',
+  disabled = false,
+  clientId = DEFAULT_GOOGLE_CLIENT_ID,
+}: GoogleAuthButtonProps) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = React.useState(false);
+  const callbackRef = React.useRef(onCredential);
+
+  React.useEffect(() => {
+    callbackRef.current = onCredential;
+  }, [onCredential]);
+
+  React.useEffect(() => {
+    if (!clientId) return;
+    let cancelled = false;
+
+    loadGoogleIdentityScript()
+      .then(() => {
+        if (cancelled || !containerRef.current) return;
+        const win = window as GoogleIdentityWindow;
+        win.google?.accounts?.id?.initialize({
+          client_id: clientId,
+          callback: (response) => {
+            if (response.credential) {
+              void callbackRef.current(response.credential);
+            }
+          },
+        });
+        win.google?.accounts?.id?.renderButton(containerRef.current, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          shape: 'pill',
+          text,
+          locale: 'es',
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [text, clientId]);
+
+  if (!clientId) return null;
+
+  if (failed) {
+    return (
+      <p className="text-center text-xs text-muted-foreground" role="status">
+        No pudimos cargar el acceso con Google. Puedes entrar con tu correo y contraseña.
+      </p>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        'flex justify-center w-full',
+        disabled && 'pointer-events-none opacity-60'
+      )}
+    >
+      <div ref={containerRef} />
     </div>
   );
 }

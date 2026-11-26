@@ -7,16 +7,32 @@ import {
   hasRequiredRole,
   IDP_ROLES,
   type AuthSession,
+  type AuthUser,
   type IdpPermission,
   type UserRole,
 } from './types';
 import { generateCsrfToken, verifyCsrfToken } from '@repo/security';
 import { Badge, Button, Card, CardContent, Icon } from '@repo/ui';
 
+export interface BackendAuthUserPayload {
+  id: string;
+  email: string;
+  roles: string[];
+  emailVerified?: boolean;
+  avatarUrl?: string | null;
+  person?: {
+    slug: string;
+    firstName: string;
+    lastName: string;
+  } | null;
+}
+
 interface AuthContextValue extends AuthSession {
   csrfToken: string;
   verifyMutationCsrf: (token: string) => boolean;
   switchRole: (role: UserRole) => void;
+  loginWithBackendUser: (apiUser: BackendAuthUserPayload) => void;
+  logoutUser: () => void;
   canAccess: (
     allowedRoles?: readonly UserRole[],
     requiredPermission?: IdpPermission
@@ -45,21 +61,84 @@ export function AuthProvider({
   const [role, setRole] = React.useState<UserRole>(
     initialSession?.user.role ?? defaultRole
   );
+  const [backendUser, setBackendUser] = React.useState<AuthUser | null>(
+    initialSession?.user ?? null
+  );
 
   const switchRole = React.useCallback(
     (nextRole: UserRole) => {
+      if (nextRole === 'guest') {
+        setBackendUser(null);
+        setRole('guest');
+        return;
+      }
       if (!isSandboxMode) {
         return;
       }
       if (IDP_ROLES.includes(nextRole)) {
+        setBackendUser(null);
         setRole(nextRole);
       }
     },
     [isSandboxMode]
   );
 
-  const user = initialSession?.user ?? DEMO_PROFILES[role];
-  const isAuthenticated = role !== 'guest';
+  const loginWithBackendUser = React.useCallback(
+    (apiUser: BackendAuthUserPayload) => {
+      const fullName = apiUser.person
+        ? `${apiUser.person.firstName} ${apiUser.person.lastName}`.trim()
+        : apiUser.email;
+      const initials =
+        fullName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() ?? '')
+          .join('') || 'US';
+
+      const rolesUpper = apiUser.roles.map((r) => r.toUpperCase());
+      let mappedRole: UserRole = 'member';
+      if (
+        rolesUpper.includes('DSC_PRESIDENT') ||
+        rolesUpper.includes('CLUB_PRESIDENT') ||
+        rolesUpper.includes('ADMIN')
+      ) {
+        mappedRole = 'admin';
+      } else if (
+        rolesUpper.includes('BOARD') ||
+        rolesUpper.includes('DIRECTOR')
+      ) {
+        mappedRole = 'board';
+      } else if (
+        rolesUpper.includes('VOLUNTEER') ||
+        rolesUpper.includes('LEADER') ||
+        rolesUpper.includes('SQUAD_LEAD')
+      ) {
+        mappedRole = 'volunteer';
+      }
+
+      setRole(mappedRole);
+      setBackendUser({
+        id: apiUser.id,
+        name: fullName,
+        email: apiUser.email,
+        role: mappedRole,
+        backendRoles: apiUser.roles,
+        department: 'DSC UNI',
+        avatarInitials: initials,
+        provider: 'oidc-production',
+      });
+    },
+    []
+  );
+
+  const logoutUser = React.useCallback(() => {
+    setBackendUser(null);
+    setRole('guest');
+  }, []);
+
+  const user = backendUser ?? DEMO_PROFILES[role];
+  const isAuthenticated = backendUser !== null || role !== 'guest';
   const csrfToken = React.useMemo(
     () => generateCsrfToken(`${user.id}:${user.role}`),
     [user.id, user.role]
@@ -92,6 +171,8 @@ export function AuthProvider({
       csrfToken,
       verifyMutationCsrf,
       switchRole,
+      loginWithBackendUser,
+      logoutUser,
       canAccess,
       hasPermission,
       isSandboxMode,
@@ -102,6 +183,8 @@ export function AuthProvider({
       csrfToken,
       verifyMutationCsrf,
       switchRole,
+      loginWithBackendUser,
+      logoutUser,
       canAccess,
       hasPermission,
       isSandboxMode,
@@ -121,6 +204,8 @@ export function useAuth(): AuthContextValue {
       csrfToken: generateCsrfToken(`${guest.id}:${guest.role}`),
       verifyMutationCsrf: () => false,
       switchRole: () => {},
+      loginWithBackendUser: () => {},
+      logoutUser: () => {},
       canAccess: (allowedRoles, requiredPermission) =>
         hasRequiredRole('guest', allowedRoles, requiredPermission),
       hasPermission: () => false,
@@ -138,15 +223,29 @@ export interface RoleGuardProps {
   fallbackTitle?: string;
 }
 
+const CLUB_ROLE_OPTIONS: ReadonlyArray<{
+  role: Exclude<UserRole, 'guest'>;
+  label: string;
+}> = [
+  { role: 'admin', label: 'Core / Presidencia' },
+  { role: 'board', label: 'Junta Directiva' },
+  { role: 'volunteer', label: 'Voluntario' },
+  { role: 'member', label: 'Miembro' },
+];
+
 export function RoleGuard({
   allowedRoles,
   permission,
   requireAuth = false,
   children,
-  fallbackTitle = 'Acceso Restringido por Capacidad / Rol (RBAC)',
+  fallbackTitle = 'Acceso Restringido por Rol',
 }: RoleGuardProps) {
   const { isAuthenticated, user, canAccess, switchRole, isSandboxMode } =
     useAuth();
+
+  const currentRoleLabel =
+    CLUB_ROLE_OPTIONS.find((item) => item.role === user.role)?.label ??
+    user.role;
 
   if (requireAuth && !isAuthenticated) {
     return (
@@ -159,7 +258,7 @@ export function RoleGuard({
             Autenticación Institucional Requerida
           </h2>
           <p className="text-sm text-muted-foreground">
-            Esta aplicación es de uso exclusivo para miembros autorizados (OWASP A01 / A07).
+            Esta aplicación es de uso exclusivo para miembros autorizados del club.
           </p>
           {isSandboxMode && (
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
@@ -188,24 +287,13 @@ export function RoleGuard({
             <Icon name="ShieldCheck" className="h-6 w-6" />
           </div>
           <div className="space-y-1">
-            <Badge variant="danger">Política Zero-Trust RBAC (OWASP A01)</Badge>
+            <Badge variant="danger">Acceso Restringido</Badge>
             <h3 className="text-lg font-bold text-foreground pt-1">
               {fallbackTitle}
             </h3>
           </div>
           <p className="text-sm text-muted-foreground">
-            Tu rol actual (<strong className="text-foreground">{user.role}</strong>) no posee privilegios suficientes.
-            {permission && (
-              <>
-                {' '}
-                Capacidad requerida: <code className="font-bold">{permission}</code>.
-              </>
-            )}{' '}
-            Roles admitidos:{' '}
-            <strong className="text-foreground">
-              {allowedRoles?.join(', ') ?? 'con capacidad autorizada'}
-            </strong>
-            .
+            Tu vista actual (<strong className="text-foreground">{currentRoleLabel}</strong>) no cuenta con permisos para acceder a esta sección.
           </p>
           {isSandboxMode && (
             <div className="flex items-center justify-center gap-2 pt-2">
@@ -214,14 +302,14 @@ export function RoleGuard({
                 variant="outline"
                 onClick={() => switchRole('admin')}
               >
-                Simular Presidencia (DSC_PRESIDENT)
+                Cambiar a Core / Presidencia
               </Button>
               <Button
                 size="sm"
                 variant="primary"
                 onClick={() => switchRole('board')}
               >
-                Simular Directiva (board)
+                Cambiar a Junta Directiva
               </Button>
             </div>
           )}
@@ -236,26 +324,30 @@ export function RoleGuard({
 export function RbacRoleSwitcher() {
   const { user, switchRole, isSandboxMode } = useAuth();
 
+  const currentRoleLabel =
+    CLUB_ROLE_OPTIONS.find((item) => item.role === user.role)?.label ??
+    user.role;
+
   if (!isSandboxMode) {
-    return <Badge variant="success">Sesión Verificada ({user.role})</Badge>;
+    return <Badge variant="success">Sesión Verificada ({currentRoleLabel})</Badge>;
   }
 
   return (
     <div className="flex items-center gap-2 rounded-sm border border-subtle bg-surface px-2.5 py-1 text-xs text-foreground shadow-sm">
       <Icon name="ShieldCheck" className="h-3.5 w-3.5 text-primary shrink-0" />
-      <span className="text-muted-foreground hidden md:inline">
-        Sandbox RBAC:
+      <span className="text-muted-foreground hidden md:inline whitespace-nowrap">
+        Vista como:
       </span>
-      <div className="flex items-center gap-1">
-        {IDP_ROLES.map((r) => (
+      <div className="flex flex-wrap items-center gap-1">
+        {CLUB_ROLE_OPTIONS.map((item) => (
           <Button
-            key={r}
+            key={item.role}
             size="sm"
-            variant={user.role === r ? 'primary' : 'ghost'}
-            className="h-6 px-2 text-xs"
-            onClick={() => switchRole(r)}
+            variant={user.role === item.role ? 'primary' : 'ghost'}
+            className="h-6 px-2 text-xs whitespace-nowrap"
+            onClick={() => switchRole(item.role)}
           >
-            {r}
+            {item.label}
           </Button>
         ))}
       </div>

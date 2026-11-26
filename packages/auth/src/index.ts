@@ -17,4 +17,5 @@ export {
   RbacRoleSwitcher,
   type AuthProviderProps,
   type RoleGuardProps,
+  type BackendAuthUserPayload,
 } from './auth-context';

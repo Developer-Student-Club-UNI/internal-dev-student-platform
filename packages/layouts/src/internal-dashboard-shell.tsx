@@ -59,20 +59,14 @@ export function InternalDashboardShell({ app, modules, children }: ShellProps) {
             <RbacRoleSwitcher />
             <div className="hidden sm:flex items-center gap-3">
               <span className="opacity-85 text-xs">{user.name}</span>
-              <a
-                href="/"
-                className="text-xs text-primary-foreground border-b border-primary-foreground/40 hover:border-primary-foreground"
-              >
-                Inicio del Panel
-              </a>
             </div>
           </div>
         </div>
       </header>
 
       <div className="flex-1 flex flex-col md:flex-row items-stretch">
-        {/* Sidebar de 220px fiel a PanelLayout.module.scss */}
-        <aside className="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-subtle bg-surface p-4 flex flex-col justify-between">
+        {/* Sidebar compacto de 220px */}
+        <aside className="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-subtle bg-surface p-4 flex flex-col justify-between">
           <nav
             aria-label="Secciones del panel"
             className="flex flex-row md:flex-col gap-1 overflow-x-auto"
@@ -117,29 +111,10 @@ export function InternalDashboardShell({ app, modules, children }: ShellProps) {
               </>
             )}
           </nav>
-
-          <div className="hidden md:block mt-8 rounded-sm border border-subtle bg-background p-3 text-xs space-y-1.5">
-            <div className="flex items-center justify-between font-semibold text-foreground">
-              <span>{community.shortName} · Zero-Trust</span>
-              <Icon
-                name="ShieldCheck"
-                className="h-4 w-4 text-status-success"
-              />
-            </div>
-            <p className="text-muted-foreground">
-              Roles activos:{' '}
-              <code>
-                {[user.role, ...(user.backendRoles ?? [])].join(', ')}
-              </code>
-            </p>
-            <p className="text-muted-foreground">
-              Secciones autorizadas: {visibleModules.length} / {modules.length}
-            </p>
-          </div>
         </aside>
 
         {/* Contenido Principal del Panel */}
-        <main className="flex-1 p-6 sm:p-8 max-w-6xl">
+        <main className="flex-1 min-w-0 w-full p-5 sm:p-7">
           <RoleGuard
             requireAuth={app.auth.required}
             allowedRoles={app.auth.allowedRoles}

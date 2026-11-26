@@ -219,8 +219,6 @@ export function PanelUsersView() {
     <div className="space-y-6">
       <PageHeader
         title="Usuarios"
-        description="Quién puede entrar al panel y con qué permisos. Quitar un rol aplica al volver a iniciar sesión; suspender corta el acceso en la siguiente petición (Capacidad: user:write)."
-        badge={`${filtered.length} cuentas`}
         icon="ShieldCheck"
       />
 

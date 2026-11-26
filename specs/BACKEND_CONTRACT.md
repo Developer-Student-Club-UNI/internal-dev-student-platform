@@ -14,10 +14,12 @@ Todas las aplicaciones (`apps/*`) y módulos (`modules/*/*`) del IDP se comunica
    - **Éxito con límite/tope (Auditoría / Mensajes):** `{ data: T[], meta: { total, limit, truncated } }` (`apiRequestWithMeta<T>`)
    - **Error estructurado (`ApiError`):** `{ error: { code: string, message: string, details?: ApiFieldError[] | Record<string, unknown> } }`. Las interfaces reaccionan a `error.code` y `error.fieldErrors`, nunca al texto libre.
 
-2. **Gestión de Sesión Zero-Trust (Memoria + Cookie Refresh Rotativa + CSRF):**
-   - El `accessToken` (JWT de corta duración, 15 min) vive **únicamente en memoria** dentro de `@repo/api-client` (inmune a exfiltración vía `localStorage`).
+2. **Gestión de Sesión Zero-Trust (Memoria + Cookie Refresh Rotativa / Fallback Body Cross-Domain + CSRF):**
+   - El `accessToken` (JWT de corta duración, 15 min) y el `refreshToken` de respaldo cross-domain viven **únicamente en memoria privada** dentro de `@repo/api-client` (inmunes a exfiltración vía `localStorage`).
    - La renovación se realiza contra `POST /api/v1/auth/refresh` usando una promesa compartida **Single-Flight (`refreshInFlight`)**: si 10 peticiones reciben `401 TOKEN_EXPIRED` simultáneamente, se ejecuta **una sola** rotación de refresh token, evitando falsos positivos de robo de sesión.
-   - `POST /api/v1/auth/refresh` exige doble envío anti-CSRF (`X-CSRF-Token` comparado en tiempo constante con la cookie `csrf_token`).
+   - `POST /api/v1/auth/refresh` y `POST /api/v1/auth/logout` priorizan la cookie `httpOnly` en despliegues same-origin y aceptan `{ refreshToken }` en el body JSON para despliegues cross-domain donde el navegador particiona cookies de terceros.
+   - **Login y Registro Unificado con Google (`POST /api/v1/auth/google`):** `loginWithGoogle(idToken)` intercambia el `credential` de Google Identity Services por la misma estructura `LoginResponse` que `/auth/login`, creando o vinculando automáticamente la cuenta verificada.
+   - **Rate Limiting por IP y por Cuenta:** Techo global de `500 req / 15 min` por IP + `loginAccountLimiter` por correo electrónico para mitigar ataques de fuerza bruta distribuidos.
 
 3. **Autorización Basada en Capacidades (`can(roles, permission)`):**
    - En lugar de acoplar las vistas a nombres de roles fijos, los módulos y endpoints exigen **capacidades**:

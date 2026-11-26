@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import {
-  Alert,
   Card,
   CardContent,
   CardHeader,
@@ -61,16 +60,10 @@ export function PanelMessagesView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Mensajes"
-        description="Lo que la gente escribe desde el formulario de contacto, del más reciente al más antiguo. Es de solo lectura e inmutable (Capacidad: message:read)."
+        title="Mensajes de Contacto"
+        description="Consultas recibidas desde el formulario público de contacto."
         badge={`${MESSAGES.length} mensajes`}
         icon="Mail"
-      />
-
-      <Alert
-        variant="info"
-        title="Registro Inmutable de Contacto"
-        description="Esta vista es de solo lectura: ni edita ni borra lo que escribieron los visitantes. Puedes responder directamente pulsando sobre su correo o teléfono."
       />
 
       <ul className="space-y-4">

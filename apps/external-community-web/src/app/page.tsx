@@ -2,6 +2,12 @@
 
 import * as React from 'react';
 import {
+  apiRequest,
+  apiRequestPaged,
+  type ApiEvent,
+  type ApiProject,
+} from '@repo/api-client';
+import {
   AlliancesShowcase,
   Badge,
   Button,
@@ -20,6 +26,9 @@ interface FeaturedEvent {
   speaker: string;
   organizer: string;
   place: string;
+  date: string;
+  startTime: string;
+  endTime: string;
   dateFormatted: string;
   timeFormatted: string;
   description: string;
@@ -27,7 +36,89 @@ interface FeaturedEvent {
   registerUrl?: string;
 }
 
+const MONTH_NAMES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+function parseTime(time: string): number | null {
+  const match = time
+    .trim()
+    .toLowerCase()
+    .match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/);
+  if (!match) return null;
+  let hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const period = match[3];
+  if (period === 'pm' && hours !== 12) hours += 12;
+  if (period === 'am' && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+}
+
+function toCalendarStamp(iso: string, totalMinutes: number): string {
+  const [year, month, day] = iso.split('-');
+  const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+  const mm = String(totalMinutes % 60).padStart(2, '0');
+  return `${year}${month}${day}T${hh}${mm}00`;
+}
+
+function buildGoogleCalendarUrl(event: FeaturedEvent): string {
+  const startMinutes = parseTime(event.startTime);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title,
+    location: event.place,
+    details: `Ponente: ${event.speaker}${
+      event.description ? `\n\n${event.description}` : ''
+    }`,
+    ctz: 'America/Lima',
+  });
+  if (startMinutes !== null) {
+    const parsedEnd = event.endTime ? parseTime(event.endTime) : null;
+    const endMinutes = Math.min(parsedEnd ?? 23 * 60 + 59, 23 * 60 + 59);
+    params.set(
+      'dates',
+      `${toCalendarStamp(event.date, startMinutes)}/${toCalendarStamp(
+        event.date,
+        endMinutes
+      )}`
+    );
+  } else {
+    const day = event.date.replace(/-/g, '');
+    params.set('dates', `${day}/${day}`);
+  }
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 const FEATURED_EVENTS: FeaturedEvent[] = [
+  {
+    slug: 'hackaton',
+    title: 'Hackaton',
+    category: 'Desarrollo',
+    modality: 'Híbrido',
+    speaker: 'DSC Compas',
+    organizer: 'DSC UNI',
+    place: 'FIEE',
+    date: '2026-12-31',
+    startTime: '12:00 pm',
+    endTime: '2:00 pm',
+    dateFormatted: '31 de Diciembre',
+    timeFormatted: '12:00 pm - 2:00 pm',
+    description: 'ewe',
+    image:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/events/850fe5c7-fe11-4622-9e9e-4e6606ac518b.jpg',
+    registerUrl: 'https://www.google.com/',
+  },
   {
     slug: 'aprende-desarrollo-movil-con-kotlin',
     title: 'Aprende Desarrollo Móvil con Kotlin',
@@ -36,7 +127,10 @@ const FEATURED_EVENTS: FeaturedEvent[] = [
     speaker: 'Juan Guillermo Gómez',
     organizer: 'GDG Lima',
     place: 'Google Meet',
-    dateFormatted: '16 de julio de 2026',
+    date: '2026-07-16',
+    startTime: '7:00 pm',
+    endTime: '9:00 pm',
+    dateFormatted: '16 de Julio',
     timeFormatted: '7:00 pm - 9:00 pm',
     description:
       'Aprende los fundamentos del desarrollo de aplicaciones móviles con Kotlin para llevar tus proyectos al siguiente nivel junto a Juan Guillermo Gómez, Google Developer Expert en Kotlin, Firebase y GCP.',
@@ -51,7 +145,10 @@ const FEATURED_EVENTS: FeaturedEvent[] = [
     speaker: 'Cristina Ruiz',
     organizer: 'DSC UNI',
     place: 'Auditorio FIIS - UNI',
-    dateFormatted: '18 de julio de 2026',
+    date: '2026-07-18',
+    startTime: '5:00 pm',
+    endTime: '7:00 pm',
+    dateFormatted: '18 de Julio',
     timeFormatted: '5:00 pm - 7:00 pm',
     description:
       'Taller práctico: construye y publica tu primera aplicación web con Angular y Firebase, desde el primer componente hasta el despliegue.',
@@ -65,7 +162,10 @@ const FEATURED_EVENTS: FeaturedEvent[] = [
     speaker: 'Jonatan Rojas',
     organizer: 'GDG Cloud Lima',
     place: 'YouTube Live',
-    dateFormatted: '21 de julio de 2026',
+    date: '2026-07-21',
+    startTime: '8:00 pm',
+    endTime: '10:00 pm',
+    dateFormatted: '21 de Julio',
     timeFormatted: '8:00 pm - 10:00 pm',
     description:
       'Descubre los conceptos base de la nube: cómputo, almacenamiento y redes, y despliega tu primera aplicación en un proveedor cloud real.',
@@ -80,7 +180,10 @@ const FEATURED_EVENTS: FeaturedEvent[] = [
     speaker: 'Daniela Chanta',
     organizer: 'DSC UNI',
     place: 'Google Meet',
-    dateFormatted: '23 de julio de 2026',
+    date: '2026-07-23',
+    startTime: '6:30 pm',
+    endTime: '8:30 pm',
+    dateFormatted: '23 de Julio',
     timeFormatted: '6:30 pm - 8:30 pm',
     description:
       'Una introducción amigable al Machine Learning: entrena tu primer modelo y entiende qué hay detrás de la inteligencia artificial moderna.',
@@ -94,7 +197,10 @@ const FEATURED_EVENTS: FeaturedEvent[] = [
     speaker: 'Gerson Zuñiga',
     organizer: 'DSC UNI',
     place: 'Lab. C4 - UNI',
-    dateFormatted: '25 de julio de 2026',
+    date: '2026-07-25',
+    startTime: '4:00 pm',
+    endTime: '6:00 pm',
+    dateFormatted: '25 de Julio',
     timeFormatted: '4:00 pm - 6:00 pm',
     description:
       'Domina el control de versiones: commits, ramas, pull requests y colaboración en equipo con GitHub, la herramienta esencial de todo developer.',
@@ -113,6 +219,24 @@ interface FeaturedProject {
 }
 
 const FEATURED_PROJECTS: FeaturedProject[] = [
+  {
+    slug: 'tech-her-week',
+    title: 'Tech her week',
+    description: 'ewe',
+    technologies: [
+      'C++',
+      'C#',
+      'Flutter',
+      'Dart',
+      'Firebase',
+      'TypeScript',
+      'Supabase',
+      'Next.js',
+    ],
+    image:
+      'https://pub-a4196d9aadcd424886e62b95ed1d94f5.r2.dev/projects/2cf972c3-4ad9-4de5-9004-5db2ab19c54b.webp',
+    link: 'http://techherweek.com/',
+  },
   {
     slug: 'plataforma-de-eventos-dsc',
     title: 'Plataforma de Eventos DSC',
@@ -253,7 +377,7 @@ export default function ExternalHomePage() {
           />
 
           <img
-            src="/assets/boy.png"
+            src="/assets/boy.webp"
             alt=""
             aria-hidden="true"
             className="relative z-10 hidden md:block w-44 lg:w-72 h-auto shrink-0 -mt-14 lg:-mt-24 rounded-bl-hero"
@@ -270,7 +394,7 @@ export default function ExternalHomePage() {
           </h1>
 
           <img
-            src="/assets/girl.png"
+            src="/assets/girl.webp"
             alt=""
             aria-hidden="true"
             className="relative z-10 hidden md:block w-44 lg:w-72 h-auto shrink-0 -mt-14 lg:-mt-24"
@@ -394,18 +518,33 @@ export default function ExternalHomePage() {
                     </div>
                   </div>
 
-                  <div className="mt-auto pt-4 flex justify-center">
+                  <div className="mt-auto pt-4 flex items-center justify-center gap-2">
                     {event.registerUrl ? (
-                      <a href={event.registerUrl}>
-                        <Button size="sm" variant="primary" shape="pill" className="px-8">
+                      <a
+                        href={event.registerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Button size="sm" variant="primary" shape="pill" className="px-6">
                           Registro
                         </Button>
                       </a>
                     ) : (
-                      <span className="rounded-pill border border-dashed border-subtle px-6 py-1.5 text-sm font-semibold text-muted-foreground">
+                      <span className="rounded-pill border border-dashed border-subtle px-5 py-1.5 text-sm font-semibold text-muted-foreground">
                         Registro pronto
                       </span>
                     )}
+                    <a
+                      href={buildGoogleCalendarUrl(event)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Agregar a Google Calendar"
+                      aria-label={`Agregar ${event.title} a Google Calendar`}
+                    >
+                      <Button size="sm" variant="outline" shape="pill">
+                        <Icon name="Calendar" className="h-4 w-4" />
+                      </Button>
+                    </a>
                   </div>
                 </div>
               </article>
@@ -556,6 +695,36 @@ export default function ExternalHomePage() {
                   {selectedEvent.timeFormatted}
                 </span>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              {selectedEvent.registerUrl ? (
+                <a
+                  href={selectedEvent.registerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button size="sm" variant="primary" shape="pill">
+                    Registrarme
+                  </Button>
+                </a>
+              ) : (
+                <span className="rounded-pill border border-dashed border-subtle px-4 py-1.5 text-xs font-semibold text-muted-foreground">
+                  El registro se habilitará pronto
+                </span>
+              )}
+
+              <a
+                href={buildGoogleCalendarUrl(selectedEvent)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Agregar a Google Calendar"
+              >
+                <Button size="sm" variant="outline" shape="pill" className="gap-1.5">
+                  <Icon name="Calendar" className="h-4 w-4" />
+                  <span>Agregar a Google Calendar</span>
+                </Button>
+              </a>
             </div>
           </div>
         )}

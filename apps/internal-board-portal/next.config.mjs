@@ -24,6 +24,9 @@ const nextConfig = {
     '@modules/internal-board-portal--panel-users',
     '@modules/internal-board-portal--panel-audit',
     '@modules/internal-board-portal--certificates',
+    '@modules/internal-board-portal--tareas',
+    '@modules/internal-board-portal--okrs',
+    '@modules/internal-board-portal--pedidos',
   ],
   webpack(config) {
     config.cache = false;

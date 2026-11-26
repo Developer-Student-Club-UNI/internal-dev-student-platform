@@ -59,10 +59,12 @@ export {
   AlliancesShowcase,
   CallToActionBanner,
   ModalDialog,
+  GoogleAuthButton,
   type SectionTitleProps,
   type HighlightProps,
   type AllianceItem,
   type AlliancesShowcaseProps,
   type CallToActionBannerProps,
   type ModalDialogProps,
+  type GoogleAuthButtonProps,
 } from './components/community-blocks';

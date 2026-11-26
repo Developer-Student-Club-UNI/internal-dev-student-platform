@@ -251,8 +251,6 @@ export function PanelEventsView() {
     <div className="space-y-6">
       <PageHeader
         title="Eventos"
-        description="Aquí aparecen también los borradores y cancelados, que el sitio público no muestra (Capacidad: event:write)."
-        badge={`${filtered.length} eventos`}
         icon="Calendar"
         actions={
           <Button variant="primary" onClick={openNewModal}>

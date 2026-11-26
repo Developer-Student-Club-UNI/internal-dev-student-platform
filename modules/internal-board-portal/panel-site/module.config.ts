@@ -4,9 +4,9 @@ import { PanelSiteView } from './views/panel-site-view';
 export default defineModule({
   id: 'panel-site',
   targetApp: 'internal-board-portal',
-  title: 'Sitio',
+  title: 'Configuración',
   description:
-    'Ajustes globales de contacto y redes sociales del sitio público (GET/PUT /api/v1/admin/site).',
+    'Configuración general del sitio público, ciclos académicos y buzón de mensajes de contacto.',
   version: '1.0.0',
   mount: {
     type: 'route',
@@ -17,7 +17,6 @@ export default defineModule({
   },
   permissions: {
     roles: ['admin', 'board'],
-    permission: 'site:write',
   },
   component: PanelSiteView,
 });

@@ -9,7 +9,7 @@ import {
 } from '@repo/ui';
 
 const WHO_WE_ARE = {
-  image: '/images/jpgs/team-dsc.jpg',
+  image: '/images/webp/team-dsc.webp',
   paragraphs: [
     'Developer Student Club es un grupo comunitario para estudiantes universitarios interesados en desarrollo web, cloud y Machine Learning. Son bienvenidos los estudiantes de todos los programas de pregrado o posgrado que tengan interés en crecer como desarrolladores.',
     'En DSC UNI nuestro objetivo es aprender y enseñar. Desarrolladores y diseñadores se reúnen bajo un mismo techo para crear una comunidad que inspira a miles. ¡Únete a nosotros!',
@@ -17,7 +17,7 @@ const WHO_WE_ARE = {
 };
 
 const OUR_FOCUS = {
-  image: '/images/png/nosotros-enfoque.png',
+  image: '/images/webp/nosotros-enfoque.webp',
   paragraphs: [
     'Pensamos un poco fuera de lo común, creemos que los recursos de un club no solo deben canalizarse para realizar eventos sino también para propagar el aprendizaje y la enseñanza, de manera simbiótica.',
     'Dicho esto, llevamos a cabo nuestro primer evento emblemático, DSC REBORN: Desarrollando tu primera Página Web con Angular y Firebase, ¡y crearemos toneladas de talleres interesantes!',
