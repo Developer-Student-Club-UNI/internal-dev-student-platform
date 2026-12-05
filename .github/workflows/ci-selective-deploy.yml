@@ -1,10 +1,14 @@
-name: Selective Multi-App CI/CD (Cloudflare Pages & Vercel)
+name: Selective Multi-App CI/CD (AWS Amplify Hosting & AWS CDK OIDC)
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -40,7 +44,7 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Verify PR Role Scope (Protect IDP Core & Templates)
+      - name: Verify PR Role Scope (Protect IDP Core, Amplify & AWS CDK)
         if: github.event_name == 'pull_request'
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -48,7 +52,7 @@ jobs:
           IDP_MAINTAINERS: ${{ vars.IDP_MAINTAINERS }}
         run: pnpm validate:pr-scope
 
-      - name: Run Zero-Trust IDP Guardrails (Apps, Modules & Design System)
+      - name: Run Zero-Trust IDP Guardrails (Apps, Modules, Design System & OWASP Security)
         run: pnpm validate:all
 
       - name: Run Monorepo Typecheck
@@ -69,10 +73,10 @@ jobs:
           fi
 
   # ---------------------------------------------------------------------------
-  # 2. MATRIZ DE BUILD AISLADO (turbo prune) Y DEPLOY DUAL (Cloudflare & Vercel)
+  # 2. MATRIZ DE BUILD AISLADO (turbo prune) Y VERIFICACIÓN AWS AMPLIFY (OIDC)
   # ---------------------------------------------------------------------------
-  deploy-affected-apps:
-    name: Build & Deploy (${{ matrix.app }})
+  verify-and-sync-amplify:
+    name: Verify Build & Sync AWS Amplify (${{ matrix.app }})
     needs: detect-and-validate
     if: needs.detect-and-validate.outputs.has_affected == 'true'
     runs-on: ubuntu-latest
@@ -98,46 +102,36 @@ jobs:
       - name: Prune Monorepo Scope for @apps/${{ matrix.app }}
         run: npx turbo prune --scope=@apps/${{ matrix.app }} --docker
 
-      - name: Install Pruned Dependencies
+      - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build @apps/${{ matrix.app }}
+      - name: Build @apps/${{ matrix.app }} (Next.js 15 SSR Verification)
         run: pnpm turbo run build --filter=@apps/${{ matrix.app }}
 
-      # --- Opción A: Despliegue en Cloudflare Pages (Sitios y Previews Ilimitados Gratis) ---
-      - name: Deploy to Cloudflare Pages (if configured)
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            npx wrangler pages deploy apps/${{ matrix.app }}/.next \
-              --project-name="idp-${{ matrix.app }}" \
-              --branch="${{ github.head_ref || github.ref_name }}"
-          else
-            echo "[INFO] Cloudflare Pages secrets not configured; skipping Cloudflare deploy."
-          fi
+      - name: Configure AWS Credentials via IAM OIDC (Zero Static Keys)
+        if: github.ref == 'refs/heads/main' && secrets.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
 
-      # --- Opción B: Despliegue en Vercel Prebuilt (si está configurado) ---
-      - name: Deploy to Vercel (if configured)
+      - name: Verify or Trigger AWS Amplify Monorepo Deployment
+        if: github.ref == 'refs/heads/main'
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID_EXTERNAL: ${{ secrets.VERCEL_PROJECT_ID_EXTERNAL_COMMUNITY_WEB }}
-          VERCEL_PROJECT_ID_INTERNAL: ${{ secrets.VERCEL_PROJECT_ID_INTERNAL_BOARD_PORTAL }}
-          VERCEL_PROJECT_ID_FALLBACK: ${{ secrets.VERCEL_PROJECT_ID }}
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+          IDP_STAGE: ${{ vars.IDP_STAGE || 'prod' }}
         run: |
-          if [ "${{ matrix.app }}" = "external-community-web" ]; then
-            export VERCEL_PROJECT_ID="${VERCEL_PROJECT_ID_EXTERNAL:-$VERCEL_PROJECT_ID_FALLBACK}"
-          elif [ "${{ matrix.app }}" = "internal-board-portal" ]; then
-            export VERCEL_PROJECT_ID="${VERCEL_PROJECT_ID_INTERNAL:-$VERCEL_PROJECT_ID_FALLBACK}"
+          if [ -n "$AWS_ROLE_ARN" ]; then
+            APP_NAME="idp-${{ matrix.app }}-${IDP_STAGE}"
+            APP_ID=$(aws amplify list-apps --query "apps[?name=='${APP_NAME}'].appId | [0]" --output text)
+            if [ -n "$APP_ID" ] && [ "$APP_ID" != "None" ]; then
+              echo "[INFO] Aplicacion registrada en AWS Amplify Hosting: ${APP_NAME} (AppId: ${APP_ID})."
+              echo "[INFO] AWS Amplify Webhook + AMPLIFY_DIFF_DEPLOY gestionan el rollout SSR (WEB_COMPUTE) de apps/${{ matrix.app }}."
+            else
+              echo "[INFO] Nueva aplicacion detectada (${APP_NAME}). Sincronizando stack AWS CDK..."
+              npm --prefix infra ci
+              npx --prefix infra cdk deploy "IdpAmplifyMonorepoStack-${IDP_STAGE}" --require-approval never
+            fi
           else
-            export VERCEL_PROJECT_ID="$VERCEL_PROJECT_ID_FALLBACK"
-          fi
-          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
-            npx vercel pull --yes --environment=${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }} --token=$VERCEL_TOKEN
-            npx vercel build ${{ github.ref == 'refs/heads/main' && '--prod' || '' }} --token=$VERCEL_TOKEN
-            npx vercel deploy --prebuilt ${{ github.ref == 'refs/heads/main' && '--prod' || '' }} --token=$VERCEL_TOKEN
-          else
-            echo "[INFO] Vercel secrets not configured for ${{ matrix.app }}; skipping Vercel CI deploy."
+            echo "[INFO] AWS_ROLE_ARN (OIDC) no configurado aun en GitHub Secrets; build de @apps/${{ matrix.app }} verificado correctamente."
           fi

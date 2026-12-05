@@ -3,13 +3,18 @@ node_modules
 .pnp
 .pnp.js
 
-# Next.js / Build outputs
+# Next.js / Build & AWS CDK outputs
 .next/
 out/
 dist/
 build/
 .vercel/
 .wrangler/
+cdk.out/
+.amplify-hosting/
+selective_web_and_panel_data.sql
+*.dump
+r2-media-export/
 
 # Turbo
 .turbo

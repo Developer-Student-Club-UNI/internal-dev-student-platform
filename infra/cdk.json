@@ -1,0 +1,16 @@
+{
+  "app": "npx tsx bin/idp-aws.ts",
+  "watch": {
+    "include": ["bin/**/*.ts", "lib/**/*.ts"],
+    "exclude": ["README.md", "cdk*.json", "**/*.d.ts", "node_modules", "dist"]
+  },
+  "context": {
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/core:target-partitions": ["aws", "aws-cn"],
+    "stage": "prod",
+    "githubOrg": "Developer-Student-Club-UNI",
+    "githubRepo": "internal-dev-student-platform",
+    "backendGithubRepo": "dsc-web-backend"
+  }
+}

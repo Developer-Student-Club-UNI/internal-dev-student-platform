@@ -59,6 +59,7 @@ try {
 const PROTECTED_CORE_PREFIXES = [
   'packages/',
   'tooling/',
+  'infra/',
   '.ai/',
   '.opencode/',
   '.claude/',
@@ -69,6 +70,8 @@ const PROTECTED_CORE_PREFIXES = [
 const PROTECTED_ROOT_FILES = new Set([
   'README.md',
   'GUIA_DESARROLLADOR_JUNIOR.md',
+  'PLAN_MIGRACION_AWS.md',
+  'amplify.yml',
   'AGENTS.md',
   'CLAUDE.md',
   'CONVENTIONS.md',

@@ -354,6 +354,47 @@ if (fs.existsSync(activeSessionPath)) {
   );
 }
 
+// Registrar automaticamente la nueva aplicacion en amplify.yml para AWS Amplify Hosting + CDK
+const amplifyYmlPath = path.join(ROOT, 'amplify.yml');
+if (fs.existsSync(amplifyYmlPath)) {
+  const currentAmplifyYml = fs.readFileSync(amplifyYmlPath, 'utf8');
+  const appRootEntry = `appRoot: apps/${appId}`;
+  if (!currentAmplifyYml.includes(appRootEntry)) {
+    const amplifyAppBlock = `
+  - appRoot: apps/${appId}
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - cd ../..
+            - corepack enable
+            - corepack prepare pnpm@11.24.0 --activate
+            - pnpm install --frozen-lockfile
+            - pnpm validate:all
+        build:
+          commands:
+            - pnpm turbo run build --filter=@apps/${appId}
+            - cd apps/${appId}
+      artifacts:
+        baseDirectory: .next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - ../../node_modules/**/*
+          - ../../.turbo/**/*
+          - .next/cache/**/*
+`;
+    fs.writeFileSync(
+      amplifyYmlPath,
+      currentAmplifyYml.trimEnd() + '\n' + amplifyAppBlock
+    );
+    console.log(
+      `   [AWS Amplify] Bloque appRoot: apps/${appId} registrado automaticamente en amplify.yml`
+    );
+  }
+}
+
 console.log(`[SUCCESS] [create:app] Aplicacion creada exitosamente en apps/${appId}`);
 console.log(`   Checkpoint SDD creado en apps/${appId}/SPEC.md y apuntado en specs/ACTIVE_SESSION.md`);
 console.log(`   Para levantar SOLO esta app ejecuta: pnpm dev ${appId}`);

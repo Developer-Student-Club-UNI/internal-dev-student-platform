@@ -1,0 +1,49 @@
+version: 1
+applications:
+  - appRoot: apps/external-community-web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - cd ../..
+            - corepack enable
+            - corepack prepare pnpm@11.24.0 --activate
+            - pnpm install --frozen-lockfile
+            - pnpm validate:all
+        build:
+          commands:
+            - pnpm turbo run build --filter=@apps/external-community-web
+            - cd apps/external-community-web
+      artifacts:
+        baseDirectory: .next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - ../../node_modules/**/*
+          - ../../.turbo/**/*
+          - .next/cache/**/*
+
+  - appRoot: apps/internal-board-portal
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - cd ../..
+            - corepack enable
+            - corepack prepare pnpm@11.24.0 --activate
+            - pnpm install --frozen-lockfile
+            - pnpm validate:all
+        build:
+          commands:
+            - pnpm turbo run build --filter=@apps/internal-board-portal
+            - cd apps/internal-board-portal
+      artifacts:
+        baseDirectory: .next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - ../../node_modules/**/*
+          - ../../.turbo/**/*
+          - .next/cache/**/*

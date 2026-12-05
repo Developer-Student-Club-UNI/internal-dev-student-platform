@@ -1,0 +1,77 @@
+# Orquestación Docker Compose en Amazon EC2 (Backend API + PostgreSQL + Caddy HTTPS + Cron Backups S3)
+# Ubicación objetivo en el servidor EC2: /opt/idp-backend/docker-compose.prod.yml
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: idp-caddy-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    networks:
+      - idp-internal-net
+
+  backend-api:
+    image: ${ECR_REGISTRY}/${ECR_REPOSITORY:-dsc-web-backend-prod}:${IMAGE_TAG:-latest}
+    container_name: idp-dsc-backend
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_MEDIA_BUCKET: ${S3_MEDIA_BUCKET}
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL}
+    expose:
+      - "4000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:4000/api/v1/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - idp-internal-net
+
+  db-backup-cron:
+    image: postgres:16-alpine
+    container_name: idp-db-backup-cron
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_BACKUPS_BUCKET: ${S3_BACKUPS_BUCKET}
+      BACKUP_CRON_SCHEDULE: "0 3 * * *"
+    volumes:
+      - ./backup-postgres-to-s3.sh:/usr/local/bin/backup-postgres-to-s3.sh:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        apk add --no-cache aws-cli >/dev/null 2>&1
+        echo "$${BACKUP_CRON_SCHEDULE} /bin/sh /usr/local/bin/backup-postgres-to-s3.sh >> /var/log/pg-backup.log 2>&1" > /etc/crontabs/root
+        crond -f -l 2
+    networks:
+      - idp-internal-net
+
+networks:
+  idp-internal-net:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

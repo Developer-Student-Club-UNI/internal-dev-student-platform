@@ -25,6 +25,10 @@
     "validate:all": "pnpm validate:apps && pnpm validate:modules && pnpm validate:guardrails && pnpm validate:security",
     "create:app": "node tooling/generators/create-app.mjs",
     "create:module": "node tooling/generators/create-module.mjs",
+    "aws:migrate-db": "node tooling/aws/migrate-selective-db.mjs",
+    "aws:sync-media": "node tooling/aws/sync-r2-to-s3.mjs",
+    "aws:cdk:synth": "npx --prefix infra cdk synth",
+    "aws:cdk:deploy": "npx --prefix infra cdk deploy --all --require-approval never",
     "sdd:sync": "node .ai/scripts/sync.mjs",
     "prepare": "node tooling/validators/setup-hooks.mjs"
   },

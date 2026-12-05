@@ -1,0 +1,23 @@
+{
+  "name": "@repo/infra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Infraestructura como Codigo (AWS CDK) para el IDP: AWS Amplify Monorepo (WEB_COMPUTE), S3 Media + CloudFront OAC, S3 Postgres Backups, ECR e IAM Roles (OIDC + EC2 SSM)",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy --all --require-approval never"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.177.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "aws-cdk": "^2.177.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

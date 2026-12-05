@@ -1,0 +1,19 @@
+# Reverse Proxy Caddy para el Backend en Amazon EC2 (HTTPS automático vía Let's Encrypt)
+{$API_DOMAIN:api.dsc-uni.org} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    -Server
+  }
+
+  reverse_proxy backend-api:4000 {
+    header_up X-Real-IP {remote_host}
+    header_up X-Forwarded-Proto {scheme}
+    health_uri /api/v1/health
+    health_interval 30s
+  }
+}
